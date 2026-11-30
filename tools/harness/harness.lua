@@ -1135,10 +1135,10 @@ elseif scenario == "lines" then
   ev("key_down", "screen-1", nil, 0x1C, "tester")
   idle(4)
 elseif scenario == "lab" or scenario == "lab_error" then
-  -- F10 opens Lab with /var/lab/script.lua loaded. Type at the end of the
+  -- F9 opens Lab with /var/lab/script.lua loaded. Type at the end of the
   -- script, then click [ Run ]: it saves, executes, and switches to Output.
   local wx, wy, winWidth = windowRect()
-  ev("key_down", "screen-1", nil, 0x44, "tester") -- F10 opens Lab
+  ev("key_down", "screen-1", nil, 0x43, "tester") -- F9 opens Lab
   idle(1)
   typeText(" -- probe")
   idle(1)
@@ -1148,7 +1148,7 @@ elseif scenario == "lab" or scenario == "lab_error" then
 elseif scenario == "lab_editor" then
   -- Typing lands in the Script tab; the seeded script and the new text must be
   -- visible in the editor before any run.
-  ev("key_down", "screen-1", nil, 0x44, "tester") -- F10 opens Lab
+  ev("key_down", "screen-1", nil, 0x43, "tester") -- F9 opens Lab
   idle(1)
   typeText(" -- probe")
   idle(2)
@@ -1333,7 +1333,7 @@ elseif scenario == "lab_mouse_select" then
   -- Drag over the three script lines with the mouse, copy, switch to the Lua
   -- tab and run the pasted code: select code without touching Shift.
   local wx, wy, winWidth = windowRect()
-  ev("key_down", "screen-1", nil, 0x44, "tester") -- F10 opens Lab
+  ev("key_down", "screen-1", nil, 0x43, "tester") -- F9 opens Lab
   idle(1)
   ev("touch", "screen-1", wx + 5, wy + 4, 0, "tester") -- line 1, column 1
   idle(1)
@@ -1655,7 +1655,7 @@ if STRICT then
     end
     local preferences = written["/etc/terracorp.cfg"] or ""
     if not preferences:find(
-      'iconOrder = "files,dashboard,console,settings,notes,update,nodes,gaia,lab,plant,lines"',
+      'iconOrder = "files,dashboard,console,settings,notes,update,nodes,gaia,lab,plant,lines,dns"',
       1,
       true
     ) then
@@ -1663,7 +1663,7 @@ if STRICT then
       print("FAIL: the desktop icon order was not saved")
     end
     if not preferences:find(
-      'iconLayout = "files@1,dashboard@2,console@3,settings@4,notes@5,update@6,nodes@7,gaia@8,lab@9,plant@10,lines@11"',
+      'iconLayout = "files@1,dashboard@2,console@3,settings@4,notes@5,update@6,nodes@7,gaia@8,lab@9,plant@10,lines@11,dns@12"',
       1,
       true
     ) then
@@ -1699,7 +1699,7 @@ if STRICT then
     end
     local preferences = written["/etc/terracorp.cfg"] or ""
     if not preferences:find(
-      'iconLayout = "dashboard@1,console@3,settings@4,notes@5,update@6,nodes@7,gaia@8,lab@9,plant@10,lines@11,files@32"',
+      'iconLayout = "dashboard@1,console@3,settings@4,notes@5,update@6,nodes@7,gaia@8,lab@9,plant@10,lines@11,dns@12,files@32"',
       1,
       true
     ) then
