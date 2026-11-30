@@ -362,18 +362,21 @@ Before any release that claims depth:
   `drag-metric`, plus the three new gates.
 - Depth 4 and depth 8 snapshots reviewed at 160x50, 120x40, 80x25, 60x20 and
   40x16.
-- A metrics table in `docs/tests.md`: calls, painted cells, and frame time
-  before and after, at 80x25 and 160x50.
+- A metrics table in `docs/tests.md`: calls and painted cells before and after,
+  at 80x25 and 160x50. Frame time is owed in game: the harness has no CPU clock,
+  so `measure` reports no duration and only the budget's behaviour is tested.
 - Preferences documented and validated, with the settings app showing them.
 - No app source changed; the diff is renderer, theme, kernel loop, settings,
-  harness, docs.
+  harness, docs. `docs/lumen.md` itself and `docs/opencomputers.md` carry the
+  depth facts.
 
 ## 14. Open questions
 
-- Is one release (0.4.11) or two (0.4.11 visuals, 0.4.12 motion) preferred for
-  the changelog and the updater?
+- ~~One release (0.4.11) or two (0.4.11 visuals, 0.4.12 motion)?~~ Answered
+  2026-11-30: one release, `0.4.12 "Lumen"`, because the visuals and the motion
+  share the same frame budget and the same tests.
 - Do the plant and line nodes own T3 GPUs, or only the desktop? If any node
   cannot reach depth 8, the design review should happen on a depth-4 screenshot
-  first.
-- Should the notice keep its one-line form, or grow into an alpha panel with
-  room for two lines, at the cost of the last desktop row?
+  first. Still open; it needs the game.
+- ~~Should the notice keep its one-line form or become a two-line panel?~~
+  Decided: one line inside an alpha panel, keeping the last desktop row.
