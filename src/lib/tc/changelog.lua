@@ -33,6 +33,7 @@ return {
     "0.4.10",
     "0.4.11",
     "0.4.12",
+    "0.4.13",
   },
   notes = {
     ["0.3.21"] = {
@@ -151,6 +152,11 @@ return {
       "Renderer: on a card that supports it the screen runs at depth 8 with the 256-colour palette, the theme owns the 16 editable entries, and depth 4 stays the fallback.",
       "Windows carry a one-cell shadow, half-cell frame corners and an alpha notice panel, and the top bar is an accent gradient instead of one solid colour.",
       "Motion runs on uptime: a window title bar and the notice ease in, the frame budget halves the animated rate when a frame is slow, and Settings exposes the frame rate.",
+    },
+    ["0.4.13"] = {
+      "Fix: a node without computer.realTime crashed on boot (kernel.lua:377). The frame budget now times itself with uptime and widens the slow-frame threshold to two ticks.",
+      "The console tps command says the node has no wall clock instead of waiting forever for a first sample.",
+      "Harness: test:faults boots three scenarios with --no-realtime so the missing clock cannot regress again.",
     },
   },
 }

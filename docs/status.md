@@ -139,12 +139,15 @@ discovery.
 
 ## What exists today
 
-- **0.4.12 "Lumen" is published**: the screen runs at depth 8 when the card
+- **0.4.13 "Lantern" is published**: Lumen's renderer plus the boot fix for a
+  node without `computer.realTime` — the frame budget times itself with
+  `uptime` and the console `tps` command reports the missing clock. **0.4.12
+  "Lumen"** is the previous release: the screen runs at depth 8 when the card
   allows it (depth 4 stays the fallback), the 16 editable palette entries are the
   theme ramp, windows carry a shadow, half-cell corners and an alpha notice
   panel, the top bar is an accent gradient, and motion (title fade, notice slide,
   adaptive frame rate, `frameRate` in Settings) rides on `uptime`. 0.4.11
-  "Mason" remains the previous release: the installer lists every writable disk
+  "Mason" ships the installer target menu: the installer lists every writable disk
   with its label, address, free space and state, the operator chooses the target
   with the arrow keys and Enter, a headless computer takes the empty disk with
   the most free space, and the medium is the node payload. 0.4.10 was Settings →
@@ -153,7 +156,7 @@ discovery.
   (installer, status publisher, status page), `tc.master` with the registry as
   the DNS, the DNS1 M1-M5 registry protocol and the Nodes, Lines and DNS apps.
   The cluster layer and its apps are gone (decision 25);
-  the manifest is 65 files and the installer image is 245.5 KB of the 512 KB
+  the manifest is 65 files and the installer image is 246.4 KB of the 512 KB
   floppy. Harness: `check`, `sim`, `sim:oc`, `test:naming`, `test:installer`,
   `test:flash`, `test:install`, `test:report`, `test:master`, `test:apps`,
   `test:plant`, `test:link`, `test:bridge`, `test:history`, `test:book`,
@@ -274,8 +277,8 @@ discovery.
 | Area | Document | Slice |
 |---|---|---|
 | Reference dataset (SuSy Factory Flow) | [`research-susy-planner.md`](research-susy-planner.md) | optional |
-| Sidecar transport (bridge card) and bulk reads (scanner) | [`sidecar.md`](sidecar.md) | 0.4.13 |
-| Bus: ports, core and metered moves between named endpoints | [`bus.md`](bus.md) | 0.4.14 |
+| Sidecar transport (bridge card) and bulk reads (scanner) | [`sidecar.md`](sidecar.md) | 0.4.14 |
+| Bus: ports, core and metered moves between named endpoints | [`bus.md`](bus.md) | 0.4.15 |
 
 Nothing here has a line of code yet, and none of it is required for F3: the
 reference dataset is optional. The gateway was **removed**, not deferred
@@ -299,9 +302,9 @@ F3**: a line is a black box and its rate comes from the boundary deltas
 the RAID probe were removed with the cluster (decision 25). They will never be
 verified because they no longer exist; `tests.md` keeps the section as the record.
 
-**4. What actually remains, in order:** the sidecar (0.4.13), the bus (0.4.14),
+**4. What actually remains, in order:** the sidecar (0.4.14), the bus (0.4.15),
 and the documentation reconciliation tracked in [`canonical.md`](canonical.md)
-Part III. Everything from 0.4.1 to 0.4.12 is delivered except three in-game facts:
+Part III. Everything from 0.4.1 to 0.4.13 is delivered except three in-game facts:
 the two in [`line-node.md`](line-node.md) (a bare computer booting the flashed
 floppy, and `setBootAddress` on a plain computer) and the Lumen font and frame
 timing checks in [`lumen.md`](lumen.md).

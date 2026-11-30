@@ -89,8 +89,8 @@ function anim.budget(opts)
     quiet = 0,
   }
 
-  function self:frame(duration)
-    if duration and duration > self.threshold then
+  function self:frame(duration, threshold)
+    if duration and duration > (threshold or self.threshold) then
       self.slow = self.slow + 1
     else
       self.slow = 0

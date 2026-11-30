@@ -278,6 +278,10 @@ function console:command(ctx, line)
   end
 
   if name == "tps" then
+    if not kernel:realTime() then
+      self:push("tps: no wall clock on this computer (computer.realTime is unavailable)", "warn")
+      return
+    end
     local tps = kernel:tps()
     if not tps then
       self:push("tps: sampling the site clock (first reading in ~10 s)", "dim")

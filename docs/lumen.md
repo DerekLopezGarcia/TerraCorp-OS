@@ -1,11 +1,13 @@
 # Lumen: compositor, color depth, and animation
 
-Status: shipped as 0.4.12 "Lumen" (2026-11-30). M0 (harness colour model), M1 (the
-theme owns the 16-entry ramp), M2 (depth 8 and the 256-colour palette), M3
-(compositor) and M4 (motion) are built, published and green in the harness. M5
-(blur, wallpaper, VRAM flip) stays an optional separate decision, and the in-game
-font check for `▛▜▙▟` plus the T2 frame-time measurement are still owed. See
-`docs/tests.md` for the gates.
+Status: shipped as 0.4.12 "Lumen" (2026-11-30) and patched in 0.4.13 "Lantern".
+M0 (harness colour model), M1 (the theme owns the 16-entry ramp), M2 (depth 8 and
+the 256-colour palette), M3 (compositor) and M4 (motion) are built, published and
+green in the harness. Lantern fixes the first in-game boot: this pack has no
+`computer.realTime`, so the frame budget now falls back to `uptime` (see the
+correction at the end of M4). M5 (blur, wallpaper, VRAM flip) stays an optional
+separate decision, and the in-game font check for `▛▜▙▟` plus the T2 frame-time
+measurement are still owed. See `docs/tests.md` for the gates.
 
 Scope: the local desktop renderer. Target: 0.4.12 "Lumen", ahead of F4
 Sessions (0.5), so Sessions inherits a renderer that already has depth and
@@ -270,6 +272,14 @@ snaps in the frame the click lands. Every other item in the motion set is in:
 a single log line, `frameRate` (10/15/20/30) in Settings, and drag easing on the
 same clock. Fading only the title row and not the frame line is also deliberate:
 the line is the expensive part to repaint.
+
+One correction came from the in-game test: the adaptive budget required
+`computer.realTime`, which this pack does not expose, so the first Lumen build
+died with `boot/kernel.lua:377: attempt to perform arithmetic on a nil value` on
+a real T3. The kernel now picks its clock — `realTime` when present, `uptime`
+otherwise — and widens the slow-frame threshold to two ticks (100 ms) when the
+clock is the tick-granular uptime. `npm run test:faults` boots `dashboard`,
+`console` and `settings` with `--no-realtime` so the regression stays closed.
 
 ### M5 — Optional, separate decision
 

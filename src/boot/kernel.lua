@@ -372,12 +372,20 @@ function kernel:loop()
       pcall(self.ui.tick, self.ui)
     end
 
-    local frameStart = self:realTime()
+    -- The pack exposes no wall clock (`computer.realTime` is nil, see
+    -- docs/opencomputers.md), so the only clock left is the emulated uptime,
+    -- which advances one server tick at a time. Time the frame with whichever
+    -- clock exists and widen the slow-frame threshold to two ticks when it is
+    -- that coarse.
+    local wall = self:realTime()
+    local frameClock = wall and self.realTime or self.uptime
+    local threshold = wall and 0.03 or 0.10
+    local frameStart = frameClock(self)
     local okRender, reason, failed = pcall(self.ui.render, self.ui, false)
-    local frameSpent = self:realTime() - frameStart
+    local frameEnd = frameClock(self)
     if self.ui.animating and self.ui.budgetFrame then
       local dropped = false
-      local okBudget, changed = pcall(self.ui.budgetFrame, self.ui, frameSpent)
+      local okBudget, changed = pcall(self.ui.budgetFrame, self.ui, frameEnd - frameStart, threshold)
       if okBudget then
         dropped = changed
       end
@@ -388,8 +396,8 @@ function kernel:loop()
       end
     end
 
-      -- The GPU may reject spans when power is low. Keep those cells pending
-      -- and retry them on a later frame.
+    -- The GPU may reject spans when power is low. Keep those cells pending
+    -- and retry them on a later frame.
     if okRender and type(failed) == "number" and failed > 0 then
       gpuFailures = gpuFailures + 1
       if gpuFailures == 1 or gpuFailures % 20 == 0 then

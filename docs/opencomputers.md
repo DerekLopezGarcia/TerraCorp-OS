@@ -93,7 +93,13 @@ Verified scan-code subset:
   `computer.realTime()` is **not available** on the pack's build: a probe on
   2026-11-14 (0.3.29, Supersymmetry) found it `nil` and had to fall back to
   `uptime` for timing. The kernel's tick-rate estimate (`kernel:tps()`) therefore
-  degrades to "no data" in this pack.
+  degrades to "no data" in this pack, and the console `tps` command says "no wall
+  clock" rather than waiting for a reading. The renderer's frame budget times
+  animated frames with `uptime` when `realTime` is nil and treats two ticks
+  (100 ms) as a slow frame, because uptime moves in one-server-tick steps. The
+  first Lumen build assumed a wall clock and crashed on the real machine
+  (`boot/kernel.lua:377: attempt to perform arithmetic on a nil value`); the
+  kernel now picks whichever clock exists.
 - GPU VRAM buffers (1.7.5 dev builds / 1.8, **pending in-game verification**;
   full plan in `docs/render.md`): `gpu.allocateBuffer([w, h]) -> index`,
   `gpu.buffers()`, `gpu.setActiveBuffer(index)` / `getActiveBuffer()`,

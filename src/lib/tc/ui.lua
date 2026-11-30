@@ -974,9 +974,9 @@ end
 
 -- Feed one animated frame duration to the adaptive budget. Returns true when
 -- the rate just dropped, so the kernel can log it once.
-function ui:budgetFrame(duration)
+function ui:budgetFrame(duration, threshold)
   self.budget.rate = self.frameRate
-  if self.budget:frame(duration) then
+  if self.budget:frame(duration, threshold) then
     self.frameRate = self.budget.rate
     return true
   end

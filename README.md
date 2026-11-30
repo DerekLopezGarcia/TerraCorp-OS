@@ -4,11 +4,12 @@ A Lua desktop operating system for **OpenComputers**, designed for the
 **Supersymmetry** modpack (Minecraft 1.12.2 + Forge). TerraCorp OS runs on the
 player's computers; it does not modify or redistribute Susy-Core.
 
-Current version: **0.4.12 Lumen** (`src/lib/tc/version.lua` is the only source of
-that fact; it is tagged `v0.4.12` and published as a GitHub Release — see
-[`docs/versioning.md`](docs/versioning.md)). Lumen gives the desktop a depth-8
-palette, a compositor (shadow, half-cell frame corners, alpha notice) and motion
-on the frame budget. It boots into a desktop shell with
+Current version: **0.4.13 Lantern** (`src/lib/tc/version.lua` is the only source of
+that fact; it is tagged `v0.4.13` and published as a GitHub Release — see
+[`docs/versioning.md`](docs/versioning.md)). Lumen (0.4.12) gives the desktop a
+depth-8 palette, a compositor (shadow, half-cell frame corners, alpha notice) and
+motion on the frame budget; Lantern is the boot fix for nodes without a wall
+clock. It boots into a desktop shell with
 twelve apps, persists settings, notes and the desktop icon layout, and logs
 errors. One desktop computer is the master: its node registry, `/var/nodes.tsv`,
 is the plant's naming service and the Nodes app is its view and editor. Each

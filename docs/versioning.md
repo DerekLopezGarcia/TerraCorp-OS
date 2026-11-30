@@ -65,6 +65,23 @@ requests are required. If there is no Internet Card, no stable release,
 insufficient disk space, or a download/validation error, the current
 installation remains in place.
 
+## Tagging 0.4.13
+
+**Decision (2026-11-30): cut and publish `v0.4.13`.** Lantern is the patch for the
+first in-game boot of Lumen. The real machine exposed no `computer.realTime`
+(`opencomputers.md`), and the kernel's new frame budget subtracted two `nil`
+readings, so 0.4.12 died with `boot/kernel.lua:377: attempt to perform arithmetic
+on a nil value` before the desktop appeared. The budget now times itself with
+`kernel:uptime()` when the wall clock is missing, which advances one server tick
+at a time, and widens the slow-frame threshold to two ticks (100 ms); the console
+`tps` command answers "no wall clock" instead of sampling forever. `test:faults`
+gained `--no-realtime`: `dashboard`, `console` and `settings` must boot and paint
+without the wall clock, and the harness reproduces the 0.4.12 error if the guard is
+removed. Nothing else changed: same payload files, same gates, `check`, `sim`,
+`sim:oc`, `test:docs`, `test:screens` and the fault suite are green at the tag.
+The sidecar moves to 0.4.14 and the bus to 0.4.15. The in-game font check for
+`▛▜▙▟`, the T2 frame time and a second boot of Lantern are still owed.
+
 ## Tagging 0.4.12
 
 **Decision (2026-11-30): cut and publish `v0.4.12`.** Lumen is the local
@@ -90,10 +107,11 @@ computer takes the empty disk with the most free space, and the medium carries
 `tc.payload` (a 244.0 KB image of the 512 KB floppy). `tc.installer` accepts a
 prepared entry list, so the image is copied once and the floppy is only read.
 
-The release takes the slot the sidecar plan had reserved. 0.4.12 is reserved for
-Lumen, the local renderer ([`lumen.md`](lumen.md)); the sidecar moves to 0.4.13
-and the bus to 0.4.14, and `canonical.md`, `status.md`, `roadmap.md`,
-`sidecar.md`, `bus.md`, `names.md` and `external-link.md` carry the new numbers.
+The release takes the slot the sidecar plan had reserved. 0.4.12 was reserved
+for Lumen, the local renderer ([`lumen.md`](lumen.md)); the sidecar moved to
+0.4.13 at that time and to 0.4.14 when Lantern took 0.4.13, and the bus moved to
+0.4.15; `canonical.md`, `status.md`, `roadmap.md`, `sidecar.md`, `bus.md`,
+`names.md` and `external-link.md` carry the current numbers.
 `check`, `sim`, `sim:oc`, `size`, `test:docs`, `test:install`, `test:installer`,
 `test:flash`, `test:naming` and the screen matrix are green at the tag. The
 in-game walk-through (a never-booted computer, the disk menu, one node install)

@@ -990,6 +990,12 @@ function computer.realTime()
   return clock * 1.1
 end
 
+-- Some sandboxes expose no wall clock at all. `--no-realtime` models that: the
+-- desktop must still boot and render, only the frame budget stays disabled.
+if rawget(_G, "NO_REALTIME") then
+  computer.realTime = nil
+end
+
 function computer.pullSignal(timeout)
   stats.pullCalls = (stats.pullCalls or 0) + 1
   stats.lastPullTimeout = timeout
@@ -1805,7 +1811,8 @@ if STRICT then
     errors = errors + 1
     print("FAIL: drag interpolation did not report intermediate redraws")
   end
-  if scenario == "console" and not screen:find("Site tick rate", 1, true) then
+  if scenario == "console" and not screen:find("Site tick rate", 1, true)
+    and not screen:find("no wall clock", 1, true) then
     errors = errors + 1
     print("FAIL: the tps command did not report the site tick rate")
   end

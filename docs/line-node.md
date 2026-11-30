@@ -8,7 +8,7 @@ installs write `slave`.
 
 Built as designed: `tc.naming`, `tc.installer` + `boot/install.lua`, the
 `role = "slave"` runtime, `tc.report`, `tc.master`, and the Nodes and Lines apps.
-`npm run size` holds the installer image at 245.5 KB of the 512 KB floppy, and
+`npm run size` holds the installer image at 246.4 KB of the 512 KB floppy, and
 `test:naming`, `test:installer`, `test:report`, `test:master` and `test:apps`
 cover it. Two facts are still pending an in-game session: a never-booted computer
 booting the floppy, and `setBootAddress` on a plain computer.
@@ -41,7 +41,7 @@ asks for a module the list does not carry. Measured on 2026-11-23:
 
 ```text
 $ npm run size
-  26 files, 245.5 KB of 256 KB target  (48% of the 512 KB floppy)
+  26 files, 246.4 KB of 256 KB target  (48% of the 512 KB floppy)
 ```
 
 The desktop is genuinely out: `tc.theme`, `tc.gfx` and `tc.ui` load only inside
@@ -51,7 +51,7 @@ whole roots and wrote 514.2 KB — more than the medium — while the size gate
 measured a different, hand-written set and reported 155 KB.
 
 Because the installed node runs from the HDD, the floppy no longer caps what the
-node may contain — 245.5 KB is just under half of the medium. The real
+node may contain — 246.4 KB is just under half of the medium. The real
 limits are RAM and the tick budget, and both say keep it small. If `link` or
 `gate` earn their place later, they can join without a redesign; the 256 KB
 target stays the design target, not a ceiling imposed by the medium.
@@ -67,7 +67,7 @@ One floppy installs every computer in the plant, and it never gets written to:
 1. Flash the installer medium from the master (decision 26): put a blank floppy
    in a disk drive connected to the master, open **Nodes** and press **I** twice.
    The flasher writes the payload named in `/lib/tc/payload.lua` (26 files; the
-   flashed set is 245.5 KB of the 512 KB floppy), the `/installer.lua` marker that makes `/init.lua` run the
+   flashed set is 246.4 KB of the 512 KB floppy), the `/installer.lua` marker that makes `/init.lua` run the
    installer, and `/etc/terracorp.cfg` with `role = "slave"`, an empty name (the
    node names itself from its output) and this master's address. It refuses a
    floppy holding foreign data and rewrites a floppy it flashed before.

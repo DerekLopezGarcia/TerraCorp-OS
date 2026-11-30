@@ -571,7 +571,7 @@ write `role = "slave"`. The in-game settings walk-through remains manual.
 menu refuses a disk smaller than the image, a full disk is never offered, and the
 floppy is only read. Met in the harness; the in-game walk-through is still owed.
 
-## F3.5d — Lumen, the local renderer (0.4.12) · built 2026-11-30, published 2026-11-30
+## F3.5d — Lumen, the local renderer (0.4.12) · built 2026-11-30, published 2026-11-30; 0.4.13 patch published 2026-11-30
 
 > Built, cut and published as 0.4.12 "Lumen". The screen asks the card for depth 8
 > and falls back to depth 4; the 16 editable palette entries become the theme ramp
@@ -588,12 +588,21 @@ floppy is only read. Met in the harness; the in-game walk-through is still owed.
 > `measure` (542 calls for the dashboard against 498 at 0.4.11, 1137 against 1011
 > for the full desktop, identical painted cells).
 
+**0.4.13 "Lantern" is the patch cut after the first in-game boot.** The real machine
+reported `boot/kernel.lua:377: attempt to perform arithmetic on a nil value`
+because this pack exposes no `computer.realTime` (`opencomputers.md`), so the
+frame budget now times itself with `kernel:uptime()` — one server tick at a
+time — and widens the slow-frame threshold to two ticks. The console `tps`
+command says "no wall clock" instead of sampling forever, and `test:faults`
+boots three scenarios with `--no-realtime` to keep the regression closed.
+
 **Exit criteria:** depth 8 and depth 4 both boot and every scenario renders, the
 frame budget halves the animated rate when a frame is slow, and the paint cost
-stays within 1.3x. Met in the harness; the in-game font check for `▛▜▙▟` and the
-T2 frame-time measurement are still owed.
+stays within 1.3x. Met in the harness. With 0.4.13 the desktop also boots on a
+node without a wall clock. The in-game font check for `▛▜▙▟`, the T2 frame-time
+measurement and a second boot of 0.4.13 are still owed.
 
-## F3.6 — Sidecar (0.4.13) · decided 2026-11-16, not built
+## F3.6 — Sidecar (0.4.14) · decided 2026-11-16, not built
 
 **Goal:** take the Internet Card out of the plant's critical path, read a container
 without giving it a Transposer, and move stock between named endpoints that a pipe
@@ -606,9 +615,9 @@ and the price of a sweep and a move do ([`sidecar.md`](sidecar.md),
 [`bus.md`](bus.md)).
 
 Slices: `linkTransport` with two backends behind one `tc.link` interface and a
-fake card in the harness (0.4.13a); `snapshot()` behind `tc.stock` with the
-20-container budget test (0.4.13b); the bus — ports and core, `move` behind the
-existing `transfer` capability, then fluids, power and rate (0.4.14) — whose
+fake card in the harness (0.4.14a); `snapshot()` behind `tc.stock` with the
+20-container budget test (0.4.14b); the bus — ports and core, `move` behind the
+existing `transfer` capability, then fluids, power and rate (0.4.15) — whose
 policy wiring lands in F7 ([`bus.md`](bus.md)).
 
 **Exit criteria:** `npm run test:link` passes every scenario on both transports;

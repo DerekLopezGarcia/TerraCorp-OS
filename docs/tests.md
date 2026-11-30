@@ -129,11 +129,16 @@ How the desktop uses it:
   0.14 s slide, and while a window is inside its open tween. Only then does a
   frame that is not dirty get drawn, and only when `anim.due` says the
   1/`frameRate` interval has passed. Input-driven frames are never delayed.
-- The kernel times each animated render with `kernel:realTime()`; three
-  consecutive frames over 30 ms halve the rate once (floor 5 Hz) and log a single
-  warning, and a quiet second pays one hertz back. `frameRate` is a preference
-  (10, 15, 20 or 30 Hz; default 15) that Settings exposes and `ui:syncFrameRate`
-  picks up on the next frame.
+- The kernel times each animated render with `kernel:realTime()` when the
+  sandbox has it: three consecutive frames over 30 ms halve the rate once
+  (floor 5 Hz), log a single warning, and a quiet second pays one hertz back.
+  This pack has no wall clock (`computer.realTime` is nil, see
+  [`opencomputers.md`](opencomputers.md)), so the fallback times the frame with
+  `kernel:uptime()` — which advances one server tick at a time — and widens the
+  slow-frame threshold to two ticks (100 ms) instead of 30 ms, which keeps the
+  1/15 s gate meaningful. `frameRate` is a preference (10, 15, 20 or 30 Hz;
+  default 15) that Settings exposes and `ui:syncFrameRate` picks up on the next
+  frame.
 
 Closing a window and opening one are synchronous: the window list, the taskbar
 and the screen must agree in the same frame. That is a deliberate deviation from
@@ -145,7 +150,15 @@ opens a window and snapshots the next frame.
   endpoints, clamping and monotonicity, `progress` edge cases, the `due` gate,
   the drop-on-three-slow-frames rule with its floor and single-fire behaviour,
   and the one-hertz-per-quiet-second recovery.
-- `npm run test:screens` now runs all eleven scenarios at the five resolutions in both depths (110 combinations) and asserts each boot reports the requested depth.\n- Every scenario that observes motion stays strict: `drag_metric` still reports
+- `npm run test:faults` also boots `dashboard`, `console` and `settings` with
+  `--no-realtime`, which removes `computer.realTime` from the fake computer: the
+  desktop must reach the screen and the `tps` command must answer "no wall
+  clock" instead of waiting for a sample. This is the regression for the 0.4.12
+  error `boot/kernel.lua:377: attempt to perform arithmetic on a nil value`.
+- `npm run test:screens` runs all eleven scenarios at the five resolutions in
+  both depths (110 combinations) and asserts each boot reports the requested
+  depth.
+- Every scenario that observes motion stays strict: `drag_metric` still reports
   `interpolated frames`, `refresh_rate` still asserts the 1/30 s poll, and the
   notice text (`Drag test: ...`) is required to be on screen in the same frame
   the drop is handled.

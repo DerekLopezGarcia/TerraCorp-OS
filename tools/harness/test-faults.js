@@ -3,7 +3,8 @@
 //   node tools/harness/test-faults.js
 //
 // The real GPU may return nil, "not enough energy". The OS must retry rejected
-// spans so the final screen matches a run without injected faults.
+// spans so the final screen matches a run without injected faults. The same
+// file also checks that the desktop boots when computer.realTime is absent.
 
 const path = require("path");
 const { spawnSync } = require("child_process");
@@ -62,6 +63,26 @@ for (const scenario of scenarios) {
     continue;
   }
   console.log("ok " + scenario + ": same screen with and without GPU faults");
+}
+
+// Some sandboxes expose no wall clock; the desktop must still boot and paint.
+// This is a regression for `boot/kernel.lua:377: attempt to perform arithmetic
+// on a nil value`, which shipped in 0.4.12.
+for (const scenario of ["dashboard", "console", "settings"]) {
+  const run_ = run(scenario, ["--no-realtime"]);
+  if (run_.code !== 0) {
+    problems += 1;
+    console.log("FAIL " + scenario + ": did not boot without computer.realTime");
+    const tail = run_.output.trim().split("\n").slice(-6).join("\n  ");
+    console.log("  " + tail);
+    continue;
+  }
+  if (!run_.screen || run_.screen.indexOf("TERRACORP") < 0) {
+    problems += 1;
+    console.log("FAIL " + scenario + ": no desktop without computer.realTime");
+    continue;
+  }
+  console.log("ok " + scenario + ": boots without computer.realTime");
 }
 
 console.log("");

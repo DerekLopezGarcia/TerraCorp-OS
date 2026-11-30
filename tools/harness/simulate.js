@@ -1,12 +1,13 @@
 // Run TerraCorp OS outside Minecraft and print the resulting screen.
 //
-//   node tools/harness/simulate.js [dashboard|console|files|settings|nodes|all] [--strict] [--fault=N] [--screen=WxH] [--color=4|8]
+//   node tools/harness/simulate.js [dashboard|console|files|settings|nodes|all] [--strict] [--fault=N] [--screen=WxH] [--color=4|8] [--no-realtime]
 //
 // Bundle src/ in memory, expose it as a boot volume to API-faithful fake
 // components, and replay events. This smoke test does not replace in-game
 // testing. `--fault=N` rejects the first N GPU writes; `--screen=WxH` simulates
 // another display size; `--color=4|8` (`--depth-4` is an alias for 4) selects
-// the screen colour depth.
+// the screen colour depth; `--no-realtime` removes `computer.realTime`, which
+// some sandboxes do not expose.
 
 const { runScenario } = require("./runner");
 
@@ -33,10 +34,11 @@ if (colorArg) {
   color = value;
 }
 
+const noRealtime = args.includes("--no-realtime");
 const scenario = args.find((arg) => !arg.startsWith("--")) || "all";
 
 try {
-  process.exit(runScenario(scenario, strict, faultSet, screen, color) > 0 ? 1 : 0);
+  process.exit(runScenario(scenario, strict, faultSet, screen, color, noRealtime) > 0 ? 1 : 0);
 } catch (error) {
   console.error(error.message);
   process.exit(2);
