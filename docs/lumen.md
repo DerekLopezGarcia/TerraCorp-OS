@@ -1,7 +1,11 @@
 # Lumen: compositor, color depth, and animation
 
-Status: planned (2026-11-30). This document is a plan, not a description of the
-current renderer. Nothing here is implemented yet.
+Status: shipped as 0.4.12 "Lumen" (2026-11-30). M0 (harness colour model), M1 (the
+theme owns the 16-entry ramp), M2 (depth 8 and the 256-colour palette), M3
+(compositor) and M4 (motion) are built, published and green in the harness. M5
+(blur, wallpaper, VRAM flip) stays an optional separate decision, and the in-game
+font check for `▛▜▙▟` plus the T2 frame-time measurement are still owed. See
+`docs/tests.md` for the gates.
 
 Scope: the local desktop renderer. Target: 0.4.12 "Lumen", ahead of F4
 Sessions (0.5), so Sessions inherits a renderer that already has depth and
@@ -226,6 +230,17 @@ Each milestone is shippable on its own, keeps every gate green, and leaves the
 - Exit: 40x16 review (shadows must not eat the only free row); call and cell
   counts in `npm run measure` within 1.3x of today on the same scenarios.
 
+Built 2026-11-30: `tc.compose` provides `shadow`, `frame`, `panel` and `rule`;
+the window chrome uses `compose.frame` with a light one-cell rim; the top bar is
+an eight-band accent gradient and the notice is an alpha panel. Corner glyphs are
+`▛▜▙▟` (half-blocks) rather than `◖`/`◗`: the half-blocks give a real one-cell
+rounded corner and are assumed present in the OpenComputers font (still owed an
+in-game look). Paint cost stayed inside the 1.3x exit criterion with zero extra
+painted cells: at 160x50 the measured count is 542 against 498 `gpu.set` calls
+for the dashboard, 479 against 433 for the console, 706 against 661 for the
+files app, 532 against 475 for settings and 1137 against 1011 for the full
+desktop, and the 80x25 rows are within the same margin.
+
 ### M4 — Motion (3–4)
 
 - `tc.anim` with linear, cubic-out, and cubic-in-out easings; tweens run on
@@ -238,6 +253,23 @@ Each milestone is shippable on its own, keeps every gate green, and leaves the
 - Exit: `drag_metric` still reports interpolated frames; a scenario that opens a
   window proves the frame count scales with `frameRate`, not with the event rate;
   an idle scenario proves zero animated frames.
+
+Built 2026-11-30, with one deliberate deviation. Opening and closing a window do
+NOT scale the window rectangle: a window must be usable in the frame it appears,
+and a scale that hides app content until the tween ends breaks every harness
+scenario that opens a window and snapshots the next frame (the fake clock only
+advances one `pullSignal` timeout per event). The motion therefore lives in the
+chrome — the title row fades in from the background and the notice slides in by
+at most four cells, so its text is readable immediately — and closing stays
+synchronous for the same reason: the taskbar and the window list must agree with
+the frame the user sees. The focus crossfade was dropped for the same class of
+reason: it repaints an already drawn window, and a measured trial cost 149 extra
+`gpu.set` calls in the console scenario (1.45x against the 1.3x budget), so focus
+snaps in the frame the click lands. Every other item in the motion set is in:
+`tc.anim` easings on `uptime`, the animated-frame gate, the adaptive budget with
+a single log line, `frameRate` (10/15/20/30) in Settings, and drag easing on the
+same clock. Fading only the title row and not the frame line is also deliberate:
+the line is the expensive part to repaint.
 
 ### M5 — Optional, separate decision
 

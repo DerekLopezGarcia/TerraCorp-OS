@@ -319,6 +319,14 @@ function settings:drawStation(ctx)
       end,
     },
     {
+      label = "Frame rate",
+      value = tostring(ctx.config.get("frameRate")) .. " Hz",
+      action = function(context)
+        context.config.cycle("frameRate", { 10, 15, 20, 30 })
+        self:apply(context, "Frame rate updated")
+      end,
+    },
+    {
       label = "Log level",
       value = ctx.config.get("logLevel"),
       action = function(context)

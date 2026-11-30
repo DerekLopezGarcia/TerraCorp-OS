@@ -11,6 +11,7 @@ config.defaults = {
   charset = "unicode",
   clock24 = true,
   splash = true,
+  frameRate = 15,
   logLevel = "info",
   name = "",
   hostname = "",
@@ -97,6 +98,11 @@ local function accepted(key, value)
   end
   if key == "clock24" or key == "splash" then
     return type(value) == "boolean"
+  end
+  if key == "frameRate" then
+    -- Animated frames per second. The kernel still polls at 30 Hz; this only
+    -- limits how often animation-only frames are pushed to the GPU.
+    return type(value) == "number" and value % 1 == 0 and value >= 5 and value <= 30
   end
   if key == "role" then
     return ROLES[value] == true

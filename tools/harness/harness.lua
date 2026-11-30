@@ -402,23 +402,139 @@ local width, height = 80, 25
 -- Maximum simulated resolution; scenarios can test small and large screens.
 local maxWidth = tonumber(rawget(_G, "MAX_WIDTH")) or 160
 local maxHeight = tonumber(rawget(_G, "MAX_HEIGHT")) or 50
+
+-- Colour depth model. A tier 2 GPU and screen pair reports 4; a tier 3 pair
+-- with colour reports 8, where the fixed 240-entry cube is reachable by sending
+-- RGB. COLOR_DEPTH selects the starting depth, MAX_DEPTH caps what the pair can
+-- do (so --depth-4 can emulate the older hardware on a modern pair).
+local maxDepth = tonumber(rawget(_G, "MAX_DEPTH")) or 8
+if maxDepth ~= 4 and maxDepth ~= 8 then
+  maxDepth = 8
+end
+local depth = tonumber(rawget(_G, "COLOR_DEPTH")) or maxDepth
+if depth ~= 4 and depth ~= 8 then
+  depth = maxDepth
+end
+if depth > maxDepth then
+  depth = maxDepth
+end
+
 local cells = {}
+local fgCells = {}
+local bgCells = {}
 local setCalls = 0
 local clock = 0
 local palette = {}
+local paletteTouched = {}
 local paletteWrites = 0
 local backgroundIsPalette = false
 local foregroundIsPalette = false
+local backgroundValue = 15
+local foregroundValue = 0
+local colorCalls = 0
+local paletteColorCalls = 0
+local directColorCalls = 0
+
+-- The GPU API's fixed 16 palette entries, at each depth's defaults.
+local CLASSIC_PALETTE = {
+  0xFFFFFF, 0xFFCC33, 0xCC66CC, 0x6699FF,
+  0xFFFF33, 0x33CC33, 0xFF6699, 0x333333,
+  0xCCCCCC, 0x336699, 0x9933CC, 0x333399,
+  0x663300, 0x336600, 0xFF3333, 0x000000,
+}
+
+local CUBE_RED, CUBE_GREEN, CUBE_BLUE = 6, 8, 5
+
+local function defaultPalette(level)
+  local entries = {}
+  if level == 8 then
+    -- The depth 8 format swaps the 16 entries for a grayscale ramp.
+    for index = 0, 15 do
+      local shade = math.floor(0xFF * (index + 1) / 17)
+      entries[index] = shade * 65536 + shade * 256 + shade
+    end
+  else
+    for index = 0, 15 do
+      entries[index] = CLASSIC_PALETTE[index + 1]
+    end
+  end
+  return entries
+end
+
+local function cubeColor(index)
+  index = (index - 16) % (CUBE_RED * CUBE_GREEN * CUBE_BLUE)
+  local ib = index % CUBE_BLUE
+  local ig = math.floor(index / CUBE_BLUE) % CUBE_GREEN
+  local ir = math.floor(index / (CUBE_BLUE * CUBE_GREEN)) % CUBE_RED
+  return math.floor(ir * 255 / (CUBE_RED - 1) + 0.5) * 65536
+    + math.floor(ig * 255 / (CUBE_GREEN - 1) + 0.5) * 256
+    + math.floor(ib * 255 / (CUBE_BLUE - 1) + 0.5)
+end
+
+local function unpackColor(value)
+  return math.floor(value / 65536) % 256, math.floor(value / 256) % 256, value % 256
+end
+
+local function colorDistance(a, b)
+  local ar, ag, ab = unpackColor(a)
+  local br, bg, bb = unpackColor(b)
+  local dr, dg, db = ar - br, ag - bg, ab - bb
+  return 0.2126 * dr * dr + 0.7152 * dg * dg + 0.0722 * db * db
+end
+
+local function inflateColor(value)
+  if value < 16 then
+    return palette[value]
+  end
+  return cubeColor(value)
+end
+
+-- Port of OpenComputers' PackedColor deflate: nearest mutable entry, then the
+-- cube candidate, which must be strictly closer to win.
+local function quantizeColor(value)
+  local r, g, b = unpackColor(value)
+  local best = 0
+  local bestDelta = colorDistance(palette[0], value)
+  for index = 1, 15 do
+    local delta = colorDistance(palette[index], value)
+    if delta < bestDelta then
+      best, bestDelta = index, delta
+    end
+  end
+  if depth == 8 then
+    local ir = math.floor(r * (CUBE_RED - 1) / 255 + 0.5)
+    local ig = math.floor(g * (CUBE_GREEN - 1) / 255 + 0.5)
+    local ib = math.floor(b * (CUBE_BLUE - 1) / 255 + 0.5)
+    if ir > CUBE_RED - 1 then ir = CUBE_RED - 1 end
+    if ig > CUBE_GREEN - 1 then ig = CUBE_GREEN - 1 end
+    if ib > CUBE_BLUE - 1 then ib = CUBE_BLUE - 1 end
+    local candidate = 16 + ir * CUBE_GREEN * CUBE_BLUE + ig * CUBE_BLUE + ib
+    if colorDistance(inflateColor(candidate), value) < bestDelta then
+      best = candidate
+    end
+  end
+  return best
+end
+
+local function resetPalette()
+  palette = defaultPalette(depth)
+  paletteTouched = {}
+  paletteWrites = 0
+end
 
 local function resetScreen()
-  cells = {}
+  cells, fgCells, bgCells = {}, {}, {}
   for y = 1, height do
-    cells[y] = {}
+    cells[y], fgCells[y], bgCells[y] = {}, {}, {}
     for x = 1, width do
       cells[y][x] = " "
+      fgCells[y][x] = foregroundValue
+      bgCells[y][x] = backgroundValue
     end
   end
 end
+
+resetPalette()
 
 local gpu = {}
 
@@ -439,33 +555,100 @@ function gpu.setResolution(w, h)
   return true
 end
 
--- Match the component: return true on success and nil/reason when GPU power is
--- insufficient. The OS uses this to retry a span.
-function gpu.setBackground(_, isPaletteIndex)
-  backgroundIsPalette = isPaletteIndex == true
-  return true
+local function resolveColor(value, isPaletteIndex)
+  if type(value) ~= "number" then
+    return false, "invalid color"
+  end
+  if isPaletteIndex == true then
+    if value < 0 or value > 15 then
+      return false, "invalid palette index"
+    end
+    paletteColorCalls = paletteColorCalls + 1
+    return true, value
+  end
+  directColorCalls = directColorCalls + 1
+  return true, quantizeColor(value)
 end
 
-function gpu.setForeground(_, isPaletteIndex)
+-- Match the component: return true on success and nil/reason when GPU power is
+-- insufficient. The OS uses this to retry a span.
+function gpu.setBackground(value, isPaletteIndex)
+  colorCalls = colorCalls + 1
+  local ok, byte = resolveColor(value, isPaletteIndex)
+  if not ok then
+    return nil, byte
+  end
+  local previous = backgroundValue
+  backgroundIsPalette = isPaletteIndex == true
+  backgroundValue = byte
+  return previous
+end
+
+function gpu.setForeground(value, isPaletteIndex)
+  colorCalls = colorCalls + 1
+  local ok, byte = resolveColor(value, isPaletteIndex)
+  if not ok then
+    return nil, byte
+  end
+  local previous = foregroundValue
   foregroundIsPalette = isPaletteIndex == true
-  return true
+  foregroundValue = byte
+  return previous
 end
 
 function gpu.setPaletteColor(index, color)
+  if type(index) ~= "number" or index < 0 or index > 15 then
+    error("invalid palette index", 0)
+  end
   local previous = palette[index]
-  if previous == nil then
+  if not paletteTouched[index] then
+    paletteTouched[index] = true
     paletteWrites = paletteWrites + 1
   end
   palette[index] = color
-  return previous or 0
+  return previous
+end
+
+function gpu.getPaletteColor(index)
+  if type(index) ~= "number" or index < 0 or index > 15 then
+    error("invalid palette index", 0)
+  end
+  return palette[index]
 end
 
 function gpu.getBackground()
-  return 15
+  return backgroundValue
 end
 
 function gpu.getForeground()
-  return 0
+  return foregroundValue
+end
+
+-- Colour depth. OpenComputers accepts 1, 4 and 8 up to the pair maximum and
+-- resets the screen's palette when the depth changes.
+function gpu.maxDepth()
+  return maxDepth
+end
+
+function gpu.getDepth()
+  return depth
+end
+
+function gpu.setDepth(value)
+  if value ~= 1 and value ~= 4 and value ~= 8 then
+    error("unsupported depth", 0)
+  end
+  if value > maxDepth then
+    error("unsupported depth", 0)
+  end
+  local previous = depth
+  if value ~= depth then
+    depth = value
+    resetPalette()
+    backgroundValue = 15
+    foregroundValue = 0
+  end
+  return previous
 end
 
 function gpu.set(x, y, value)
@@ -482,6 +665,8 @@ function gpu.set(x, y, value)
   for _, code in utf8.codes(value) do
     if cells[y][column] then
       cells[y][column] = utf8.char(code)
+      fgCells[y][column] = foregroundValue
+      bgCells[y][column] = backgroundValue
     end
     column = column + 1
   end
@@ -494,6 +679,8 @@ function gpu.fill(x, y, w, h, character)
       for column = x, x + w - 1 do
         if cells[row][column] then
           cells[row][column] = character
+          fgCells[row][column] = foregroundValue
+          bgCells[row][column] = backgroundValue
         end
       end
     end
@@ -1492,6 +1679,26 @@ print("=== METRICS ===")
 print(string.format("painted   : %d of %d cells (%.1f %%) in %d gpu.set calls · %d signals",
   painted, totalCells, painted * 100 / totalCells, setCalls, stats.pullCalls or 0))
 
+local bgSeen, fgSeen = {}, {}
+local bgDistinct, fgDistinct = 0, 0
+for y = 1, height do
+  for x = 1, width do
+    local bg = bgCells[y][x]
+    if not bgSeen[bg] then
+      bgSeen[bg] = true
+      bgDistinct = bgDistinct + 1
+    end
+    local fg = fgCells[y][x]
+    if not fgSeen[fg] then
+      fgSeen[fg] = true
+      fgDistinct = fgDistinct + 1
+    end
+  end
+end
+print(string.format(
+  "colour    : depth %d · %d background / %d foreground tones · %d color calls · %d palette writes",
+  depth, bgDistinct, fgDistinct, colorCalls, paletteWrites))
+
 print("")
 print("=== FINAL SCREEN ===")
 for y = 1, height do
@@ -1633,6 +1840,29 @@ if STRICT then
   if scenario == "dashboard" and stats.spaceCalls == 0 then
     errors = errors + 1
     print("FAIL: Dashboard did not query spaceUsed")
+  end
+
+  -- Lumen M2: window frames use the half-cell edges and the top bar is shaded
+  -- with more than one tone once the pair reaches depth 8.
+  if scenario == "dashboard" or scenario == "desktop" then
+    if not screen:find("▙", 1, true) or not screen:find("▛▀", 1, true) then
+      errors = errors + 1
+      print("FAIL: the window frame is not drawn with half-cell edges")
+    end
+  end
+  if scenario == "dashboard" and depth >= 8 then
+    local tones, toneCount = {}, 0
+    for x = 1, width do
+      local value = bgCells[1][x]
+      if not tones[value] then
+        tones[value] = true
+        toneCount = toneCount + 1
+      end
+    end
+    if toneCount < 3 then
+      errors = errors + 1
+      print("FAIL: the top bar is not shaded (one background tone)")
+    end
   end
   if scenario == "desktop" then
     if not screen:find("1 window", 1, true) then
@@ -2065,9 +2295,13 @@ if STRICT then
     print("FAIL: the updater could not commit the staged release")
   end
 
-  if not backgroundIsPalette or not foregroundIsPalette then
+  if paletteColorCalls == 0 then
     errors = errors + 1
-    print("FAIL: GPU colors were sent as RGB instead of palette indexes")
+    print("FAIL: GPU colors were never sent as palette indexes")
+  end
+  if depth == 4 and directColorCalls > 0 then
+    errors = errors + 1
+    print("FAIL: direct RGB colors were sent at depth 4")
   end
   if paletteWrites ~= 16 then
     errors = errors + 1

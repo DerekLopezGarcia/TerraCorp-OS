@@ -32,6 +32,7 @@ return {
     "0.4.9",
     "0.4.10",
     "0.4.11",
+    "0.4.12",
   },
   notes = {
     ["0.3.21"] = {
@@ -145,6 +146,11 @@ return {
       "Installer: every writable disk is listed with its label, address, free space and state, and the target is chosen with the arrow keys and Enter.",
       "A headless computer takes the empty disk with the most free space and never a full one; the floppy is only read, so one medium installs every node.",
       "The medium carries the node payload (26 files, 244.0 KB of the 512 KB floppy) and tc.installer accepts a prepared file list, so the image is copied once.",
+    },
+    ["0.4.12"] = {
+      "Renderer: on a card that supports it the screen runs at depth 8 with the 256-colour palette, the theme owns the 16 editable entries, and depth 4 stays the fallback.",
+      "Windows carry a one-cell shadow, half-cell frame corners and an alpha notice panel, and the top bar is an accent gradient instead of one solid colour.",
+      "Motion runs on uptime: a window title bar and the notice ease in, the frame budget halves the animated rate when a frame is slow, and Settings exposes the frame rate.",
     },
   },
 }

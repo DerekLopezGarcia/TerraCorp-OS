@@ -47,6 +47,9 @@ jobs:
           npm run test:dashboard-tick
           npm run test:refresh-rate
           npm run test:drag-metric
+          npm run test:depth
+          npm run test:compose
+          npm run test:anim
           npm run test:updater
           npm run test:updater-legacy
           npm run test:updater-rollback

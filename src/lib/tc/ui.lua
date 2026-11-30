@@ -10,6 +10,8 @@
 local text = require("tc.text")
 local util = require("tc.util")
 local keys = require("tc.keys")
+local compose = require("tc.compose")
+local anim = require("tc.anim")
 
 local ui = {}
 ui.__index = ui
@@ -32,6 +34,12 @@ local ICON_GAP_Y = 0
 
 -- Saved layouts from 0.2.x used "about"; the app is now "update".
 local APP_ALIASES = { about = "update" }
+
+-- Motion is short on purpose: the desktop is a tool, not a showreel. Durations
+-- are seconds of computer.uptime(), the same clock the kernel uses.
+local OPEN_SECONDS = 0.14
+local NOTICE_SECONDS = 0.14
+local DEFAULT_FRAME_RATE = 15
 
 local function resolveAppId(id)
   return APP_ALIASES[id] or id
@@ -76,6 +84,16 @@ function ui.new(env)
   self.iconTileHeight = ICON_TILE_HEIGHT
   self.iconPress = nil
   self.iconDrag = nil
+
+  self.frameRate = DEFAULT_FRAME_RATE
+  if env.config and env.config.get then
+    local configured = tonumber(env.config.get("frameRate"))
+    if configured and configured >= 5 and configured <= 30 then
+      self.frameRate = math.floor(configured)
+    end
+  end
+  self.budget = anim.budget({ rate = self.frameRate })
+  self.lastFrame = nil
 
   self:resize()
   return self
@@ -347,6 +365,7 @@ function ui:notify(level, message)
   self.notice = {
     level = level,
     message = tostring(message),
+    at = self.kernel.uptime(),
     expires = self.kernel.uptime() + 6,
   }
   self.dirty = true
@@ -440,18 +459,24 @@ function ui:blur(win)
 end
 
 function ui:setFocus(win)
-  if self.focus and self.focus ~= win then
+  local changed = self.focus ~= win
+  if changed and self.focus then
     self:blur(self.focus)
   end
   if win and win.minimized then
     win.minimized = false
   end
   self.focus = win
-  if win then
+  -- Re-focusing the window that already has focus is not a transition: it must
+  -- not raise z again, otherwise every click on the same window would churn the
+  -- stacking order and the taskbar.
+  if win and changed then
     self.z = self.z + 1
     win.z = self.z
   end
-  self.dirty = true
+  if changed then
+    self.dirty = true
+  end
 end
 
 function ui:defaultGeometry()
@@ -501,7 +526,6 @@ function ui:open(id)
     self:notify("warn", "Unknown application: " .. tostring(id))
     return nil
   end
-
   local x, y, width, height = self:defaultGeometry()
   local win = {
     id = id,
@@ -513,6 +537,7 @@ function ui:open(id)
     h = height,
     z = 0,
     minimized = false,
+    openedAt = self.kernel.uptime(),
   }
 
   self.windows[#self.windows + 1] = win
@@ -605,12 +630,25 @@ function ui:drawTopbar()
   local c = self.colors
   local g = self.glyphs
 
-  self.gfx:fill(1, 1, self.w, 1, " ", c.onAccent, c.accent)
-  self.gfx:put(2, 1, "TERRACORP", c.onAccent, c.accent)
-  self.gfx:put(11, 1, " · " .. self.version.product, c.onAccent, c.accent)
+  -- Band gradient from the accent toward the text colour. Lightening to the
+  -- right keeps the dark label readable at both ends, and eight bands at most
+  -- bound the number of fills on a wide screen.
+  local bands = math.max(1, math.min(8, math.floor(self.w / 8)))
+  local bandWidth = math.ceil(self.w / bands)
+  for band = 1, bands do
+    local startX = 1 + (band - 1) * bandWidth
+    local stopX = math.min(self.w, startX + bandWidth - 1)
+    if startX <= stopX then
+      local alpha = math.floor(150 * (band - 1) / math.max(1, bands - 1))
+      self.gfx:fill(startX, 1, stopX - startX + 1, 1, " ", c.onAccent, self.gfx:shade(c.accent, c.text, alpha))
+    end
+  end
+
+  self.gfx:putText(2, 1, "TERRACORP", c.onAccent)
+  self.gfx:putText(11, 1, " · " .. self.version.product, c.onAccent)
 
   local clock = util.formatClock(self.config.get("clock24"))
-  self.gfx:put(self.w - text.width(clock) - 1, 1, clock, c.onAccent, c.accent)
+  self.gfx:putText(self.w - text.width(clock) - 1, 1, clock, c.onAccent)
 
   self.gfx:fill(1, 2, self.w, 1, " ", c.dim, c.panel)
 
@@ -822,24 +860,44 @@ function ui:drawTaskbar()
   end
 end
 
-function ui:drawWindow(win)
+function ui:drawWindow(win, now)
   local c = self.colors
   local g = self.glyphs
   local focused = self.focus == win
 
-  local barBg = focused and c.accent or c.panel
-  local barFg = focused and c.onAccent or c.text
+  -- A window is usable on its first frame, so it never scales while its content
+  -- is hidden and focus never fades: both would repaint an already drawn window
+  -- for a visual effect that costs more than a dozen calls per transition. The
+  -- motion lives in the title row only, which is young enough to be redrawn
+  -- anyway when the window opens.
+  local open = anim.progress(now, win.openedAt, OPEN_SECONDS, anim.outCubic)
 
-  self.gfx:box(win.x, win.y + 1, win.w, win.h - 1, {
+  local line = focused and c.accent or c.line
+  local barBg, barFg = c.panel, c.text
+  if focused then
+    barBg, barFg = c.accent, c.onAccent
+  end
+  if open < 1 then
+    -- Only the title row fades in. Fading the frame line too would resend every
+    -- border cell on each tween frame, which costs more than it shows.
+    barBg = self.gfx:shade(c.deep, barBg, math.floor(255 * open))
+  end
+
+  local x, y, width, height = win.x, win.y, win.w, win.h
+
+  compose.frame(self.gfx, x, y, width, height, {
     glyphs = g,
-    fg = focused and c.accent or c.line,
+    line = line,
     bg = c.deep,
+    shadow = true,
+    shadowColor = c.line,
+    shadowAlpha = 72,
   })
 
-  self.gfx:fill(win.x, win.y, win.w, 1, " ", barFg, barBg)
-  self.gfx:put(win.x + 1, win.y, text.truncate(win.title, win.w - 10), barFg, barBg)
-  self.gfx:put(win.x + win.w - 6, win.y, "[-]", barFg, barBg)
-  self.gfx:put(win.x + win.w - 3, win.y, "[x]", barFg, barBg)
+  self.gfx:fill(x, y, width, 1, " ", barFg, barBg)
+  self.gfx:put(x + 1, y, text.truncate(win.title, width - 10), barFg, barBg)
+  self.gfx:put(x + width - 6, y, "[-]", barFg, barBg)
+  self.gfx:put(x + width - 3, y, "[x]", barFg, barBg)
 
   -- A failing app must not leave an empty frame or retry the same error every
   -- frame. Show the error and freeze the app after repeated failures.
@@ -879,7 +937,11 @@ function ui:drawNotice()
   local c = self.colors
   local label = " " .. text.truncate(self.notice.message, self.w - 8) .. " "
   local width = text.width(label)
-  local x = self.w - width - 2
+  -- Slide in from the right edge over the last fraction of a second.
+  local now = self.kernel.uptime()
+  local slide = anim.progress(now, self.notice.at, NOTICE_SECONDS, anim.outCubic)
+  local shift = math.min(4, width)
+  local x = self.w - width - 2 + math.floor((1 - slide) * shift)
   local y = self.taskbarTop - 1
   local bg = c.danger
   if self.notice.level == "warn" then
@@ -887,16 +949,80 @@ function ui:drawNotice()
   elseif self.notice.level == "info" then
     bg = c.accent
   end
-  self.gfx:put(x, y, label, c.onAccent, bg)
+  -- A blended panel instead of a solid block: icons and windows underneath
+  -- soften through the edge, and at depth 8 the 210 level lands on cube tones.
+  compose.panel(self.gfx, x, y, width, 1, bg, 210)
+  self.gfx:putText(x, y, label, c.onAccent)
+end
+
+-- True while anything on screen is mid-transition. The kernel asks for an
+-- animated frame then even when no app has marked the desktop dirty.
+function ui:animating(now)
+  if self.dragging or self.iconDrag then
+    return true
+  end
+  if self.notice and self.notice.at and now - self.notice.at < NOTICE_SECONDS then
+    return true
+  end
+  for _, win in ipairs(self.windows) do
+    if win.openedAt and now - win.openedAt < OPEN_SECONDS then
+      return true
+    end
+  end
+  return false
+end
+
+-- Feed one animated frame duration to the adaptive budget. Returns true when
+-- the rate just dropped, so the kernel can log it once.
+function ui:budgetFrame(duration)
+  self.budget.rate = self.frameRate
+  if self.budget:frame(duration) then
+    self.frameRate = self.budget.rate
+    return true
+  end
+  if self.budget:recover(duration) then
+    self.frameRate = self.budget.rate
+  end
+  return false
+end
+
+-- Settings changes `frameRate` without restarting; pick it up on the next frame.
+function ui:syncFrameRate()
+  if not self.config or not self.config.get then
+    return
+  end
+  local value = tonumber(self.config.get("frameRate"))
+  if not value or value < 5 or value > 30 then
+    return
+  end
+  value = math.floor(value)
+  if value ~= self.frameRate then
+    self.frameRate = value
+    self.budget.target = value
+    if self.budget.rate > value then
+      self.budget.rate = value
+    end
+  end
 end
 
 function ui:render(force)
   local now = self.kernel:uptime()
+  self:syncFrameRate()
   self:advanceDrag(now)
   self:advanceIconDrag(now)
+
+  local animated = self:animating(now)
   if not force and not self.dirty then
-    return 0
+    if not animated then
+      return 0
+    end
+    -- Animated frames respect the frame budget; static frames caused by real
+    -- input never wait.
+    if not anim.due(now, self.lastFrame, self.frameRate) then
+      return 0
+    end
   end
+  self.lastFrame = now
   self.dirty = false
 
   -- Do not clear the entire framebuffer before drawing. If a section fails,
@@ -938,7 +1064,7 @@ function ui:render(force)
   for _, win in ipairs(ordered) do
     if not win.minimized then
       section("window " .. tostring(win.id), function()
-        self:drawWindow(win)
+        self:drawWindow(win, now)
       end)
     end
   end

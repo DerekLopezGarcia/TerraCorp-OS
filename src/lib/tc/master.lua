@@ -57,7 +57,7 @@ function master:start()
   local opened, reason = self.modem:open()
   self.opened = opened == true
   if not self.opened and self.log and self.log.warn then
-    self.log:warn("master: no network card (" .. tostring(reason) .. ")")
+    self.log.warn("master: no network card (" .. tostring(reason) .. ")")
   end
   return self.opened
 end
@@ -75,7 +75,7 @@ end
 function master:save()
   local ok, reason = registry.save(self.vfs, self.nodes)
   if not ok and self.log and self.log.warn then
-    self.log:warn("master: could not save the registry: " .. tostring(reason))
+    self.log.warn("master: could not save the registry: " .. tostring(reason))
   end
   return ok, reason
 end
@@ -161,7 +161,7 @@ function master:assign(node, name, remote)
   if ok then
     self.assigned = self.assigned + 1
   elseif self.log and self.log.warn then
-    self.log:warn("master: could not assign " .. tostring(name) .. ": " .. tostring(reason))
+    self.log.warn("master: could not assign " .. tostring(name) .. ": " .. tostring(reason))
   end
   return ok, reason
 end
@@ -192,7 +192,7 @@ function master:rename(id, name)
   self:save()
   local assigned = self:assign(node, normalised, node.modem)
   if self.log and self.log.info then
-    self.log:info(string.format("master: %s renamed %s -> %s", tostring(id):sub(1, 8),
+    self.log.info(string.format("master: %s renamed %s -> %s", tostring(id):sub(1, 8),
       tostring(previous), normalised))
   end
   return {
@@ -357,7 +357,7 @@ function master:tick()
       node.state = "offline"
       changed = true
       if self.log and self.log.info then
-        self.log:info("master: " .. tostring(node.name) .. " went offline")
+        self.log.info("master: " .. tostring(node.name) .. " went offline")
       end
     end
   end

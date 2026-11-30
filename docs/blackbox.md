@@ -13,7 +13,7 @@ presented as fact.
 | Field | Value | Source |
 |---|---|---|
 | Product | TerraCorp OS | `src/lib/tc/version.lua` |
-| Version | 0.4.11 "Mason", API 1 (tagged `v0.4.11` and published) | `src/lib/tc/version.lua` |
+| Version | 0.4.12 "Lumen", API 1 (tagged `v0.4.12` and published) | `src/lib/tc/version.lua` |
 | Vendor string | TerraCorp Industrial Systems | `src/lib/tc/version.lua` |
 | License | MIT | `LICENSE` |
 | Host | OpenComputers, Minecraft 1.12.2 + Forge, Supersymmetry pack | `README.md` |
@@ -211,5 +211,5 @@ The following are unknown or unmeasured, and must not be stated as fact:
 
 Before a change is considered complete the repository requires `npm run check`,
 `npm run sim`, `npm run sim:oc`, plus the focused test for whatever was touched
-(`AGENTS.md`). `npm run check` currently reports 80 files checked, 0 errors, and
-a 62-file manifest.
+(`AGENTS.md`). `npm run check` currently reports 86 files checked, 0 errors, and
+a 65-file manifest.

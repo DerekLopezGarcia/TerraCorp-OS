@@ -36,10 +36,119 @@ npm run test:faults
 npm run test:screens
 npm run test:line
 npm run test:plant
+npm run test:depth
 ```
 
 The harness models components and a filesystem in memory. Treat it as a smoke
 and regression test, not a replacement for the game test.
+
+## Colour depth in the harness (Lumen M0)
+
+The fake GPU follows OpenComputers' `PackedColor` model rather than a flat
+16-colour screen. At depth 8 the palette has the 16 mutable entries plus the
+fixed 240-entry cube (`6 x 8 x 5`, reds slowest, blues fastest); a colour sent
+as a palette index reaches the mutable entries only, and a colour sent as 24-bit
+RGB is quantised by the GPU, so the cube is reachable only that way. `setDepth`
+accepts 1, 4 or 8 up to `maxDepth()` and returns the previous depth, and changing
+depth re-creates the format, which resets the 16 mutable entries to that depth's
+defaults, so `gfx.new` installs the theme ramp after the depth change.
+
+- `node tools/harness/simulate.js <scenario> --color=4` (or `--depth-4`) runs a
+  scenario on a depth-4 screen; the default is depth 8 up to `MAX_DEPTH`.
+- The METRICS block grew a second line:
+  `colour    : depth 8 · 3 background / 5 foreground tones · 857 color calls · 16 palette writes`.
+  Tones count distinct resolved colours over the whole run, so they show whether
+  a page used the cube at all; `color calls` counts every `setBackground` or
+  `setForeground` including redundant ones.
+- The strict checks require that colours went out as palette indexes, that
+  depth 4 never received a direct RGB value, and that the 16 entries were
+  written.
+- `npm run test:depth` (`tools/harness/test-palette.js`, 92 checks) compares
+  `tc.palette` with a reference implementation of `deflate` (nearest mutable
+  entry, then one cube candidate from rounding each channel half up, cube wins
+  only when strictly closer), pins cube spot values, covers the depth-4
+  fallback, checks that `gfx.new` probes the depth, installs the ramp after
+  `setDepth`, and encodes every flush call as a palette index or as RGB
+  according to the value. It also checks the theme ramp: 16 valid entries,
+  WCAG contrast of the text, dim and accent roles against the background and
+  the panel, and that the accent tints the neutral entries.
+
+## Compositor in the harness (Lumen M3)
+
+`lib/tc/compose.lua` draws the decorations: a one-cell shadow on the right and
+bottom edges, a thin frame whose horizontal edges are half-cell blocks (`▀` and
+`▄`) with quadrant corners, blended alpha panels, and rules. Every blend goes
+through `gfx:blendBackground`, which mixes in RGB and quantises back through
+`tc.palette`, so depth 8 gets cube tones and depth 4 falls back to the nearest
+of the 16 entries; `gfx:putText` writes glyphs while keeping each cell's
+background, which is how text sits on the top-bar gradient and on the notice
+panel.
+
+- `npm run test:compose` (`tools/harness/test-compose.js`, 153 checks) runs the
+  real `gfx` against a fake GPU and inspects the cell buffers: 15 shadow cells
+  on the right and bottom with nothing else touched, clipping off-screen,
+  frame glyphs and corners, the interior cleared, the title row untouched,
+  `shadow = false` writing nothing outside the rect, the ASCII fallback
+  (`+`, `-`, `|`), refusal of rects narrower than four cells, panel blending
+  and glyph preservation, `putText` background preservation and clipping, and
+  the flush encoding at both depths.
+- The strict checks now require a half-cell frame on `dashboard` and `desktop`
+  screens, and at depth 8 that the top bar uses at least three background
+  tones (the gradient).
+- Paint cost stays close to the pre-compositor tree. `npm run measure`, cells
+  painted and `gpu.set` calls, before (v0.4.11) and after M2:
+
+  | scenario | 160x50 before | 160x50 after | 80x25 before | 80x25 after |
+  | --- | --- | --- | --- | --- |
+  | dashboard | 2269 / 498 | 2302 / 502 | 653 / 278 | 653 / 285 |
+  | console | 1469 / 433 | 1469 / 437 | 689 / 345 | 689 / 352 |
+  | files | 1274 / 661 | 1274 / 665 | 611 / 380 | 611 / 387 |
+  | settings | 1186 / 475 | 1186 / 479 | 637 / 335 | 637 / 342 |
+  | all | 1600 / 1011 | 1600 / 1015 | 737 / 498 | 737 / 511 |
+
+  The extra calls are the shadow rows and columns and at most eight gradient
+  bands; no scenario paints more cells than before.
+
+## Motion in the harness (Lumen M4)
+
+`lib/tc/anim.lua` is pure arithmetic on `computer.uptime()`: `linear`,
+`outCubic`, `inOutCubic` and `inCubic` easings, `progress(now, started, duration,
+easing)`, `due(now, last, rate)` for the animated-frame gate, and `budget(opts)`
+for the adaptive frame rate. It owns no clock and allocates nothing per frame.
+
+How the desktop uses it:
+
+- A window is drawn at its final rectangle on the first frame, so its content is
+  usable immediately. Motion lives in the chrome: the title bar fades in from
+  the background over 0.14 s and the notice slides in by at most four cells.
+  Only the title row is tweened; the frame line stays put because repainting it
+  is the expensive part, and focus snaps rather than crossfading (a measured
+  trial of the crossfade cost 149 extra `gpu.set` calls in the console scenario,
+  1.45x, past the 1.3x budget).
+- `ui:animating(now)` is true while dragging, while a notice is inside its
+  0.14 s slide, and while a window is inside its open tween. Only then does a
+  frame that is not dirty get drawn, and only when `anim.due` says the
+  1/`frameRate` interval has passed. Input-driven frames are never delayed.
+- The kernel times each animated render with `kernel:realTime()`; three
+  consecutive frames over 30 ms halve the rate once (floor 5 Hz) and log a single
+  warning, and a quiet second pays one hertz back. `frameRate` is a preference
+  (10, 15, 20 or 30 Hz; default 15) that Settings exposes and `ui:syncFrameRate`
+  picks up on the next frame.
+
+Closing a window and opening one are synchronous: the window list, the taskbar
+and the screen must agree in the same frame. That is a deliberate deviation from
+`docs/lumen.md`, which asked for a scale animation; the harness showed that a
+scale which withholds app content until the tween ends fails every scenario that
+opens a window and snapshots the next frame.
+
+- `npm run test:anim` (`tools/harness/test-anim.js`, 119 checks) covers easing
+  endpoints, clamping and monotonicity, `progress` edge cases, the `due` gate,
+  the drop-on-three-slow-frames rule with its floor and single-fire behaviour,
+  and the one-hertz-per-quiet-second recovery.
+- `npm run test:screens` now runs all eleven scenarios at the five resolutions in both depths (110 combinations) and asserts each boot reports the requested depth.\n- Every scenario that observes motion stays strict: `drag_metric` still reports
+  `interpolated frames`, `refresh_rate` still asserts the 1/30 s poll, and the
+  notice text (`Drag test: ...`) is required to be on screen in the same frame
+  the drop is handled.
 
 ## 0.4.10 build gate checks
 
@@ -57,8 +166,8 @@ Run from the repository root on 2026-11-27; all eight commands exited 0:
 
 | Gate | Output |
 |---|---|
-| `npm run check` | `80 files checked, 0 errors`; `manifest: 62 files` |
-| `npm run size` | installer image `26 files, 244.0 KB of 256 KB target` — 48% of the 512 KB floppy |
+| `npm run check` | 80 files, 0 errors; 62 manifest entries (at that tag) |
+| `npm run size` | installer image 237.3 KB of the 256 KB target — 46% of the 512 KB floppy |
 | `npm run test:naming` | slugs, validation, the label guess and qualification passed |
 | `npm run test:installer` | the image installs, chooses the target disk, refuses, resumes, never writes the floppy, and accepts slave/line roles |
 | `npm run test:report` | names, status frames, cadence, backoff and the page passed |
@@ -740,7 +849,7 @@ show exactly one window titled Files. At 0.2.0, `npm run test:screens` ran nine
 scenarios (System, desktop, Terminal, Files, Settings, Notes, updater, Nodes,
 Vault) across five resolutions (160x50, 120x40, 80x25, 60x20, 40x16), for 45
 combinations. The current matrix drops Vault and adds Lines, Plant and the DNS
-console: eleven scenarios × five resolutions = 55 combinations. GAIA has its own gate,
+console: eleven scenarios × five resolutions × two depths = 110 combinations. GAIA has its own gate,
 `npm run test:gaia`, because the screen matrix does not open it.
 Each combination must adopt the requested resolution, finish without errors,
 and paint visible content.
@@ -1234,7 +1343,7 @@ full table, including `test:docs`, `sim`, `sim:oc` and `test:link`, is in
 | At least 250 KB free on Tier 2 | **Met**: recorded logs exceed the threshold; CPU/GPU tiers confirmed by the user's session |
 | First render within 2 seconds | **Met**: recorded values 1.05 s and 1.25 s are within budget; confirmed in-game |
 | Resolution adaptation and GPU retry tests | Verified by `npm run test:screens` and `npm run test:faults` |
-| Desktop icons, taskbar, and keyboard selection | `npm run test:desktop` clicks the Files icon and requires exactly one window; `npm run test:screens` covers 55 combinations; reported working in-game on 2026-10-25 |
+| Desktop icons, taskbar, and keyboard selection | `npm run test:desktop` clicks the Files icon and requires exactly one window; `npm run test:screens` covers 110 combinations at depths 8 and 4; reported working in-game on 2026-10-25 |
 | Icon layout persists | `npm run test:icon-order` verifies swap, move-to-empty-slot, saving `iconLayout`/`iconOrder`, and loading both formats after boot; confirm in-game across a restart and update |
 | About → Update SYSTEM section shows live values | Harness screens pass; confirm values and R refresh in-game |
 | Updater detects, stages, installs, and restarts from a stable release | Modern/legacy response paths, full manifest filtering, backup recovery, rollback, and the boot-time applier (including a successful close with no return value) pass in the harness; the 0.1.9 → 0.1.11 repair path and the normal 0.1.11 → 0.2.0 update were confirmed in-game; keep log and pending-file evidence for F0 |

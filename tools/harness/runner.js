@@ -40,8 +40,9 @@ function bundleSource() {
 
 // Run a scenario and return the number of detected issues. Throw if the
 // harness cannot load or crashes. `faultSet` rejects the first N GPU writes;
-// `screen` sets the simulated screen's maximum resolution.
-function runScenario(scenario, strict, faultSet, screen) {
+// `screen` sets the simulated screen's maximum resolution; `color` selects the
+// screen colour depth (4 emulates older hardware, 8 the hybrid palette).
+function runScenario(scenario, strict, faultSet, screen, color) {
   const L = lauxlib.luaL_newstate();
   lualib.luaL_openlibs(L);
 
@@ -71,6 +72,13 @@ function runScenario(scenario, strict, faultSet, screen) {
     lua.lua_setglobal(L, to_luastring("MAX_WIDTH"));
     lua.lua_pushinteger(L, screen.height);
     lua.lua_setglobal(L, to_luastring("MAX_HEIGHT"));
+  }
+
+  if (color === 4 || color === 8) {
+    lua.lua_pushinteger(L, color);
+    lua.lua_setglobal(L, to_luastring("MAX_DEPTH"));
+    lua.lua_pushinteger(L, color);
+    lua.lua_setglobal(L, to_luastring("COLOR_DEPTH"));
   }
 
   if (lauxlib.luaL_loadfile(L, to_luastring(harnessPath)) !== lua.LUA_OK) {

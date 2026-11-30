@@ -105,7 +105,7 @@ function report:persistName(name)
   end
   local ok, reason = self.config.save(self.vfs)
   if not ok and self.log and self.log.warn then
-    self.log:warn("Report: could not save the name: " .. tostring(reason))
+    self.log.warn("Report: could not save the name: " .. tostring(reason))
   end
   return ok
 end
@@ -226,7 +226,7 @@ function report:writeState(fields)
   end
   local ok, reason = self.vfs.write(self.statePath, table.concat(lines, "\n") .. "\n")
   if not ok and self.log and self.log.warn then
-    self.log:warn("Report: could not write " .. self.statePath .. ": " .. tostring(reason))
+    self.log.warn("Report: could not write " .. self.statePath .. ": " .. tostring(reason))
   end
   return ok
 end
@@ -262,7 +262,7 @@ function report:publish(reason)
     self.retry = math.min(self.retry > 0 and self.retry * 2 or report.RETRY_MIN, report.RETRY_MAX)
     self.nextSend = now + self.retry
     if self.log and self.log.debug then
-      self.log:debug("Report: " .. tostring(reason) .. " failed: " .. tostring(sendReason))
+      self.log.debug("Report: " .. tostring(reason) .. " failed: " .. tostring(sendReason))
     end
   end
   return ok == true, sendReason
@@ -276,7 +276,7 @@ function report:start()
   local opened, reason = self.modem:open()
   self.opened = opened == true
   if not self.opened and self.log and self.log.warn then
-    self.log:warn("Report: no network card (" .. tostring(reason) .. ")")
+    self.log.warn("Report: no network card (" .. tostring(reason) .. ")")
   end
 
   local master = self.config and self.config.get("master") or ""
@@ -333,7 +333,7 @@ function report:handle(verb, fields, remote)
       self.assigned = true
       self:persistName(assigned)
       if self.log and self.log.info then
-        self.log:info(string.format("Report: the master named this node %s (was %s)",
+        self.log.info(string.format("Report: the master named this node %s (was %s)",
           assigned, tostring(previous)))
       end
       self.nextSend = 0
@@ -381,7 +381,7 @@ function report:applyConfig(fields)
   local ok, reason = self.vfs.write("/etc/" .. file, body)
   if not ok then
     if self.log and self.log.warn then
-      self.log:warn("Report: could not apply /etc/" .. file .. ": " .. tostring(reason))
+      self.log.warn("Report: could not apply /etc/" .. file .. ": " .. tostring(reason))
     end
     return "failed"
   end
@@ -389,7 +389,7 @@ function report:applyConfig(fields)
     pcall(self.plant.reload, self.plant)
   end
   if self.log and self.log.info then
-    self.log:info("Report: applied /etc/" .. file .. " from the master")
+    self.log.info("Report: applied /etc/" .. file .. " from the master")
   end
   return "applied"
 end
@@ -477,7 +477,7 @@ function report.run(options)
     if options.dnsnode and type(options.dnsnode.tick) == "function" then
       local ok, reason = pcall(options.dnsnode.tick, options.dnsnode, now)
       if not ok and self.log and self.log.error then
-        self.log:error("DNS1 node tick: " .. tostring(reason))
+        self.log.error("DNS1 node tick: " .. tostring(reason))
       end
     end
 
@@ -488,7 +488,7 @@ function report.run(options)
         local ok, routed = pcall(options.dns.handle, options.dns, pack)
         if not ok then
           if self.log and self.log.error then
-            self.log:error("DNS1 event: " .. tostring(routed))
+            self.log.error("DNS1 event: " .. tostring(routed))
           end
         else
           dnsHandled = routed == true

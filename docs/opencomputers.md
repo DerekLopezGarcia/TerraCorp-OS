@@ -206,6 +206,18 @@ Verified against `master-MC1.12` (1.8.x) and the pack's 1.8.9a build.
   editable 16-color palette initialized to grayscale plus a fixed 240-color
   palette. TerraCorp sets its 16-color palette to the classic OpenComputers
   colors before drawing.
+- Colour depth is a per-pair capability: `gpu.maxDepth()` reports what the GPU
+  and screen support (4 or 8), `gpu.getDepth()` the current depth, and
+  `gpu.setDepth(depth)` switches to a supported depth and returns the *old*
+  depth. `setDepth` re-packs the screen buffer and **resets the 16 mutable
+  entries** to that depth's defaults, so a palette must be written after the
+  depth change; `setPaletteColor(index, color)` works at both depths.
+- At depth 8 the fixed cube is 6 reds x 8 greens x 5 blues reachable only by
+  sending 24-bit RGB (`isPaletteIndex` false); palette indexes above 15 are
+  rejected. The GPU quantises RGB to the nearest of the 16 entries or the cube,
+  preferring the entry on a tie. `lib/tc/palette.lua` mirrors that quantiser and
+  `lib/tc/gfx.lua` encodes every value either as a palette index (0-15) or as
+  RGB (larger), so the same code runs at both depths.
 - GPU `set`/`fill`/`copy` return `true` on success. An energy-related failure
   may return `nil, "not enough energy"`; do not mark a rejected span as drawn.
 - `setBackground` / `setForeground` return the previous color, not a success

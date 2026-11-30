@@ -204,6 +204,9 @@ function kernel:applyTheme()
   self.ui.theme = self.theme
   self.ui.colors = self.theme.colors
   self.ui.glyphs = self.theme.glyphs
+  if self.gfx and self.gfx.setRamp then
+    self.gfx:setRamp(self.theme.ramp)
+  end
   self.log.setLevel(self.config.get("logLevel"))
   self.ui:markDirty()
 end
@@ -225,7 +228,7 @@ function kernel:rebindScreen()
   end
 
   if gpuAddress and gpuAddress ~= self.gfx.address then
-    local ok, replacement = pcall(self.gfxModule.new, gpuAddress)
+    local ok, replacement = pcall(self.gfxModule.new, gpuAddress, self.theme.ramp)
     if ok then
       self.gfx = replacement
       self.ui.gfx = replacement
@@ -278,6 +281,7 @@ function kernel:loop()
   local lastTick = computer.uptime()
   local renderErrors = 0
   local gpuFailures = 0
+  local frameDropped = false
   self:tickClock()
 
   while true do
@@ -368,7 +372,21 @@ function kernel:loop()
       pcall(self.ui.tick, self.ui)
     end
 
+    local frameStart = self:realTime()
     local okRender, reason, failed = pcall(self.ui.render, self.ui, false)
+    local frameSpent = self:realTime() - frameStart
+    if self.ui.animating and self.ui.budgetFrame then
+      local dropped = false
+      local okBudget, changed = pcall(self.ui.budgetFrame, self.ui, frameSpent)
+      if okBudget then
+        dropped = changed
+      end
+      if dropped and not frameDropped then
+        frameDropped = true
+        self.log.warn("frame budget: slow animated frames, dropping to "
+          .. tostring(self.ui.frameRate) .. " Hz")
+      end
+    end
 
       -- The GPU may reject spans when power is low. Keep those cells pending
       -- and retry them on a later frame.
@@ -1067,7 +1085,7 @@ function kernel.start(boot)
     pcall(component.invoke, gpuAddress, "bind", screenAddress)
   end
 
-  local gfx = gfxModule.new(gpuAddress)
+  local gfx = gfxModule.new(gpuAddress, theme.ramp)
   instance.gfx = gfx
 
   -- Use the screen's current resolution. Window geometry is proportional and

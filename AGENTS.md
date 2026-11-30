@@ -45,6 +45,9 @@ npm run test:icon-order
 npm run test:dashboard-tick
 npm run test:refresh-rate
 npm run test:drag-metric
+npm run test:depth
+npm run test:compose
+npm run test:anim
 npm run test:lab
 npm run test:files-scroll
 npm run test:release-notes

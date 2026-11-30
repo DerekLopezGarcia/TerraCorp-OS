@@ -5,6 +5,7 @@
 
 local text = require("tc.text")
 local theme = require("tc.theme")
+local palette = require("tc.palette")
 
 local gfx = {}
 local view = {}
@@ -23,19 +24,106 @@ local function sequenceLength(byte)
   return 1
 end
 
-function gfx.new(address)
+-- The 16 mutable palette entries, indexed 0-15 like the GPU API. The theme
+-- hands over its ramp; without one, the classic OpenComputers colors are used.
+local function ramp(entries)
+  local colors = {}
+  for index = 0, 15 do
+    colors[index + 1] = entries and entries[index + 1] or theme.paletteRGB[index] or 0
+  end
+  return colors
+end
+
+function gfx.new(address, entries)
   local self = setmetatable({}, { __index = gfx })
   self.address = address
   self.gpu = component.proxy(address)
-  -- Tier 3 starts with an editable grayscale palette, unlike the tier 2
-  -- Minecraft palette. Set classic OpenComputers colors when supported.
-  for index, color in pairs(theme.paletteRGB) do
-    pcall(self.gpu.setPaletteColor, index, color)
+
+  -- Probe the colour depth. A tier 2 pair reports 4 and stays there; a tier 3
+  -- pair reports 8, where the fixed 240-colour cube becomes reachable by
+  -- sending RGB. The screen's palette resets when the depth changes, so the
+  -- ramp is installed afterwards.
+  self.depth = 4
+  local maxOk, maxDepth = pcall(self.gpu.maxDepth)
+  self.maxDepth = maxOk and type(maxDepth) == "number" and maxDepth or 4
+  if self.maxDepth >= 8 then
+    local setOk = pcall(self.gpu.setDepth, 8)
+    if setOk then
+      local readOk, current = pcall(self.gpu.getDepth)
+      if readOk and current == 8 then
+        self.depth = 8
+      end
+    end
   end
+
+  local colors = ramp(entries)
+  palette.install(colors, self.depth)
+  -- Tier 3 starts with an editable grayscale palette, unlike the tier 2
+  -- Minecraft palette. Set the theme ramp when supported.
+  for index = 0, 15 do
+    pcall(self.gpu.setPaletteColor, index, colors[index + 1])
+  end
+
   if not self:resize() then
     error("TerraCorp OS: GPU " .. tostring(address) .. " is not responding", 0)
   end
   return self
+end
+
+-- Replace the 16 mutable entries after a theme change. The quantiser learns
+-- the new ramp, so cube tones keep resolving against the live theme.
+function gfx:setRamp(entries)
+  local colors = ramp(entries)
+  palette.install(colors, self.depth)
+  for index = 0, 15 do
+    pcall(self.gpu.setPaletteColor, index, colors[index + 1])
+  end
+end
+
+-- Quantise an RGB value to a screen byte at this display's depth.
+function gfx:quantise(value)
+  return palette.deflate(value, self.depth)
+end
+
+-- Blend two palette entries (0-15) by `alpha` (0-255) and return the value to
+-- draw with: a palette index, or an RGB tone from the fixed cube at depth 8.
+function gfx:shade(from, to, alpha)
+  local mixed = palette.mix(
+    palette.inflate(from, 8),
+    palette.inflate(to, 8),
+    palette.level(alpha)
+  )
+  return palette.value(palette.deflate(mixed, self.depth), self.depth)
+end
+
+-- Blend `color` into the background of one cell, keeping its glyph and
+-- foreground. Used by the compositor for shadows, alpha panels and fades.
+function gfx:blendBackground(x, y, color, alpha)
+  if x < 1 or y < 1 or x > self.w or y > self.h then
+    return false
+  end
+  local cell = (y - 1) * self.w + x
+  local current = self.bg[cell]
+  local mixed = palette.mix(
+    palette.inflate(current, self.depth),
+    palette.inflate(color, self.depth),
+    palette.level(alpha)
+  )
+  self.bg[cell] = palette.value(palette.deflate(mixed, self.depth), self.depth)
+  return true
+end
+
+-- Blend `color` into the background of a rectangle.
+function gfx:blendRect(x, y, width, height, color, alpha)
+  local written = 0
+  for row = y, y + height - 1 do
+    for column = x, x + width - 1 do
+      if self:blendBackground(column, row, color, alpha) then
+        written = written + 1
+      end
+    end
+  end
+  return written
 end
 
 function gfx:resize()
@@ -93,6 +181,34 @@ function gfx:put(x, y, value, fg, bg)
       self.ch[cell] = character
       self.fg[cell] = fg
       self.bg[cell] = bg
+      written = written + 1
+    end
+  end
+
+  return written
+end
+
+-- Write glyphs over the current backgrounds. The compositor uses this for text
+-- on a gradient or on a blended panel, where the background varies per cell.
+function gfx:putText(x, y, value, fg)
+  if y < 1 or y > self.h then
+    return 0
+  end
+  value = tostring(value)
+  fg = fg or FALLBACK_FG
+
+  local index, count, written = 1, 0, 0
+  while index <= #value do
+    local length = sequenceLength(value:byte(index))
+    local character = value:sub(index, index + length - 1)
+    index = index + length
+    count = count + 1
+
+    local target = x + count - 1
+    if target >= 1 and target <= self.w then
+      local cell = (y - 1) * self.w + target
+      self.ch[cell] = character
+      self.fg[cell] = fg
       written = written + 1
     end
   end
@@ -249,13 +365,20 @@ function view:clear(character, fg, bg)
   self:fill(1, 1, self.w, self.h, character, fg, bg)
 end
 
-  -- Differential flush groups adjacent cells with the same foreground/background.
+-- Differential flush groups adjacent cells with the same foreground/background.
 function gfx:flush()
   local gpu = self.gpu
   local width = self.w
   local written = 0
   local failed = 0
-  local lastFg, lastBg = nil, nil
+  local lastFg, lastFgPalette = nil, nil
+  local lastBg, lastBgPalette = nil, nil
+
+  -- Palette indexes 0-15 are sent as indexes; anything else is a 24-bit RGB
+  -- value that the GPU quantises against the fixed cube (depth 8).
+  local function asPalette(value)
+    return value < 16
+  end
 
   for row = 1, self.h do
     local base = (row - 1) * width
@@ -291,15 +414,25 @@ function gfx:flush()
         -- The GPU may reject a write (for example, due to power or no screen)
         -- and return nil. Do not mark rejected cells as drawn; retry later.
         local colorsOk = true
-        if bg ~= lastBg then
-          local callOk, result = pcall(gpu.setBackground, bg, true)
+        local bgPalette = asPalette(bg)
+        if bg ~= lastBg or bgPalette ~= lastBgPalette then
+          local callOk, result = pcall(gpu.setBackground, bg, bgPalette)
           colorsOk = callOk and result ~= nil and result ~= false
-          if colorsOk then lastBg = bg else lastBg = nil end
+          if colorsOk then
+            lastBg, lastBgPalette = bg, bgPalette
+          else
+            lastBg, lastBgPalette = nil, nil
+          end
         end
-        if fg ~= lastFg then
-          local callOk, result = pcall(gpu.setForeground, fg, true)
+        local fgPalette = asPalette(fg)
+        if fg ~= lastFg or fgPalette ~= lastFgPalette then
+          local callOk, result = pcall(gpu.setForeground, fg, fgPalette)
           colorsOk = colorsOk and callOk and result ~= nil and result ~= false
-          if callOk and result ~= nil and result ~= false then lastFg = fg else lastFg = nil end
+          if callOk and result ~= nil and result ~= false then
+            lastFg, lastFgPalette = fg, fgPalette
+          else
+            lastFg, lastFgPalette = nil, nil
+          end
         end
 
         local callOk, result = pcall(gpu.set, column, row, table.concat(run))
@@ -317,14 +450,14 @@ function gfx:flush()
         else
           failed = failed + 1
           -- The GPU color state is now unknown; resend it on the next span.
-          lastFg, lastBg = nil, nil
+          lastFg, lastFgPalette = nil, nil
+          lastBg, lastBgPalette = nil, nil
         end
 
         column = cursor
       end
     end
   end
-
   return written, failed
 end
 

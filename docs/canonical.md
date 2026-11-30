@@ -1,4 +1,4 @@
-# Canonical definition — TerraCorp OS 0.4.11 "Mason"
+# Canonical definition — TerraCorp OS 0.4.12 "Lumen"
 
 This is the **single authority** for what TerraCorp OS is, what it contains, and
 what each document is allowed to claim. It exists because the design documents
@@ -40,8 +40,8 @@ everything.
 | Product | TerraCorp OS | `src/lib/tc/version.lua:5` |
 | Company (fictional) | TerraCorp Industrial Systems | `version.lua:6` |
 | Tagline | Architects of Dawn | `version.lua:7` |
-| Version | **0.4.11** | `version.lua:8`, `package.json:3` |
-| Codename | **Mason** | `version.lua:9` |
+| Version | **0.4.12** | `version.lua:8`, `package.json:3` |
+| Codename | **Lumen** | `version.lua:9` |
 | API level | 1 | `version.lua:10` |
 | License | MIT | `version.lua:11`, `LICENSE` |
 | Platform | Lua 5.3, OpenComputers 1.7.x / 1.8.x, Supersymmetry, MC 1.12.2 + Forge | `AGENTS.md:8-14` |
@@ -49,15 +49,16 @@ everything.
 **Single source of truth for identity is `src/lib/tc/version.lua`.** No other file
 may declare a version as fact; they may only quote it.
 
-**Built and published.** 0.4.11 was built and tagged `v0.4.11` on 2026-11-30 and
-published as a GitHub Release the same day. `v0.4.11` is the newest published
-release, so a machine below 0.4.11 sees Mason on its next check.
+**Built and published.** 0.4.12 was built and tagged `v0.4.12` on 2026-11-30 and
+published as a GitHub Release the same day. `v0.4.12` is the newest published
+release, so a machine below 0.4.12 sees Lumen on its next check.
 
-**0.4.10 "Compass" is the previous release**, tagged `v0.4.10` and published on
-2026-11-27: Settings → DNS and the `slave` role name. **0.4.9** was tagged
-`v0.4.9` the same day; a machine below 0.4.9 updates normally on its next check.
+**0.4.11 "Mason" is the previous release**, tagged `v0.4.11` and published on
+2026-11-30: the installer target menu. **0.4.10 "Compass"** was tagged `v0.4.10`
+on 2026-11-27 and ships Settings → DNS and the `slave` role name; a machine below
+0.4.10 updates normally on its next check.
 
-**Changelog:** 23 entries, 0.3.21 → 0.4.11, newest last
+**Changelog:** 24 entries, 0.3.21 → 0.4.12, newest last
 (`src/lib/tc/changelog.lua`). 0.4.3 and 0.4.6 have no entry: they were cut under
 those numbers and shipped inside 0.4.8's entry. A node updating from ≤ 0.3.20
 gets no notes for the versions it skipped (`kernel.lua:443-456`).
@@ -199,10 +200,10 @@ size and closure gates share).
 
 ## 6. Data on disk
 
-Config is a serialized Lua table in `/etc/terracorp.cfg`, 19 keys, all written on
+Config is a serialized Lua table in `/etc/terracorp.cfg`, 20 keys, all written on
 every save (`config.lua:9-29,51-74`):
 
-`accent`, `charset`, `clock24`, `splash`, `logLevel`, `name`, `hostname`,
+`accent`, `charset`, `clock24`, `splash`, `frameRate`, `logLevel`, `name`, `hostname`,
 `iconOrder`, `iconLayout`, `role`, `master`, `linkSink`, `linkToken`,
 `linkInterval`, `linkControl`, `dnsMaster`, `dnsPort`, `dnsTransport`,
 `dnsPassword`.
@@ -484,7 +485,7 @@ One POST per interval; `linkControl` decides how far the far side reaches
 
 **Update path:** GitHub Releases → `/var/update/stage` → `/boot/apply.lua` before
 the kernel starts → rollback on failure (`versioning.md`, `architecture.md:322-339`).
-An in-game update installs only the **49** manifest entries under `src/`
+An in-game update installs only the **58** manifest entries under `src/`
 (`apply.lua:326`); `eeprom/init.lua` and the four `tools/*.lua` entries are inert
 in that path.
 
@@ -507,7 +508,7 @@ The list now lives once, in `src/lib/tc/payload.lua`:
 | Quantity | Now |
 |---|---|
 | payload files | **26** |
-| installer image (payload, marker, config) | **244.0 KB** |
+| installer image (payload, marker, config) | **245.5 KB** |
 | medium | 512 KB floppy, 8 KB margin |
 | gate | `npm run size` — 256 KB target, and fails if image + margin exceeds the medium |
 | closure | `npm run check` — fails with `PAYLOAD GAP` |
@@ -536,18 +537,18 @@ them (F16).
 
 ## 9. Verification gates — real numbers
 
-`npm run` exposes **58** scripts (`package.json:7-66`).
+`npm run` exposes **61** scripts (`package.json:7-68`).
 
 | Gate | Command | What it really checks | Real number |
 |---|---|---|---|
-| Compile + manifest + icons + payload | `npm run check` | every `.lua` under `src`, `eeprom`, `tools` compiles; manifest matches the tree; each app's icon shape; the node payload is complete and closed | **80** files, **62** manifest entries, 0 `PAYLOAD GAP` |
-| Manifest | `npm run manifest` | rewrites `tools/manifest.txt` | 62 |
+| Compile + manifest + icons + payload | `npm run check` | every `.lua` under `src`, `eeprom`, `tools` compiles; manifest matches the tree; each app's icon shape; the node payload is complete and closed | **86** files, **65** manifest entries, 0 `PAYLOAD GAP` |
+| Manifest | `npm run manifest` | rewrites `tools/manifest.txt` | 65 |
 | Desktop smoke | `npm run sim`, `sim:oc` | fake-component boot | — |
 | Screen matrix | `npm run test:screens` | 10 scenarios × 5 resolutions | **50** combinations |
 | Link | `npm run test:link` | the closed command set | **48** scenarios |
 | Bridge | `npm run test:bridge` | HTTP endpoints + mirror parsing | 20 asserts |
 | MCP | `npm run test:mcp` | identity, 9 tools, first answers | 20 asserts |
-| Size | `npm run size` | the payload `payload.files` describes, against a 512 KB medium / 256 KB target | **26 files, 244.0 KB** (see §8.1) |
+| Size | `npm run size` | the payload `payload.files` describes, against a 512 KB medium / 256 KB target | **26 files, 245.5 KB** (see §8.1) |
 | Others | `test:plant`, `history`, `book`, `field`, `line`, `naming`, `installer`, `report`, `master`, `apps`, `flash`, `fetch`, `install`, `boot`, `faults`, `gaia`, `dns` | module-level behaviour | ≈706 assertions + 222 DNS1 checks |
 
 **`check.js` does not validate** icon-code uniqueness or `order` uniqueness —
@@ -584,13 +585,16 @@ that way.
 
 The folder is a git repository since 2026-11-23, tracking the real upstream:
 `main` → `origin/main`. The 0.4.9 release commit is tagged `v0.4.9`, 0.4.10 is
-tagged `v0.4.10` and 0.4.11 is tagged `v0.4.11`.
+tagged `v0.4.10`, 0.4.11 is tagged `v0.4.11` and 0.4.12 is tagged `v0.4.12`.
 
-**0.4.11 Mason** ships the installer target menu: `boot/install.lua` lists every
-writable filesystem with its label, address, free space and state, the operator
-chooses with the arrow keys and Enter, a headless computer takes the empty disk
-with the most free space, and the medium is the node payload (26 files,
-244.0 KB). `v0.4.11` is the current tag and GitHub Release.
+**0.4.12 Lumen** is the renderer release: the screen runs at depth 8 when the
+card allows it, the 16 editable palette entries become the theme ramp, windows
+get a shadow, half-cell corners and an alpha notice panel, and motion (title
+fade, notice slide, adaptive frame rate) rides on `uptime` with `frameRate` in
+Settings. Depth 4 remains the fallback and every existing screen size is
+unchanged. The previous release, **0.4.11 Mason**, ships the installer target
+menu, and the medium is the node payload (26 files, 245.5 KB). `v0.4.12` is the
+current tag and GitHub Release.
 
 The files that were unpublished when this audit started now live in specific
 commits:
@@ -889,7 +893,6 @@ Docs that survive as **records**: `cluster.md`, `relay.md`, `vault.md`,
 
 | Slice | What | Doc | Blocked on |
 |---|---|---|---|
-| 0.4.12 | Lumen: depth 8, the compositor and motion in the local renderer | `lumen.md` | in progress |
 | 0.4.13 | Sidecar: Forge bridge card + bulk inventory scanner | `sidecar.md` | a mod, not documentation |
 | 0.4.14 | Bus: ports, core, metered moves between named endpoints | `bus.md` | 0.4.13 |
 | — | Reference dataset (SuSy Factory Flow) | `research-susy-planner.md` | a pinned commit and a schema read |

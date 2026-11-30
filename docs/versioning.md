@@ -65,13 +65,29 @@ requests are required. If there is no Internet Card, no stable release,
 insufficient disk space, or a download/validation error, the current
 installation remains in place.
 
-## Tagging 0.4.11
+## Tagging 0.4.12
+
+**Decision (2026-11-30): cut and publish `v0.4.12`.** Lumen is the local
+renderer ([`lumen.md`](lumen.md)): the screen asks the card for depth 8 and falls
+back to depth 4, the 16 editable palette entries become the theme ramp, the
+window chrome gains a shadow and half-cell corners, the notice is an alpha panel,
+the top bar is an accent gradient, and motion (title fade, notice slide, adaptive
+frame budget, `frameRate` in Settings) runs on `computer.uptime`. Two deviations
+from the plan are deliberate and recorded in `lumen.md` and `tests.md`: windows
+open at their final size and focus snaps, because both effects hide content or
+repaint an already drawn window and pushed `gpu.set` calls past the 1.3x budget.
+`check`, `sim`, `sim:oc`, `size`, `test:docs`, `test:depth` (92 checks),
+`test:compose` (153), `test:anim` (119), `test:screens` (110 runs at depths 8 and
+4) and `measure` are green at the tag. The in-game font check for `▛▜▙▟` and the
+T2 frame-time measurement are still owed and recorded as caveats.
+
+## Previous release: 0.4.11
 
 **Decision (2026-11-30): cut and publish `v0.4.11`.** Mason ships the installer
 target menu: every writable filesystem is listed with its label, address, free
 space and state, the operator chooses with the arrow keys and Enter, a headless
 computer takes the empty disk with the most free space, and the medium carries
-`tc.payload` (26 files, 244.0 KB of the 512 KB floppy). `tc.installer` accepts a
+`tc.payload` (a 244.0 KB image of the 512 KB floppy). `tc.installer` accepts a
 prepared entry list, so the image is copied once and the floppy is only read.
 
 The release takes the slot the sidecar plan had reserved. 0.4.12 is reserved for
@@ -135,7 +151,7 @@ pending.
 The current build is 0.4.10 Compass, built on 2026-11-27 and tagged `v0.4.10` on
 the same day. 0.4.9 removed the cluster and the Vault app, so the manifest shrank
 from 62 entries to 55 at that point; the DNS1 slices add six modules and the
-DNS app, and `npm run check` now prints `manifest: 62 files`. The
+DNS app, and `npm run check` now prints `manifest: 65 files`. The
 updater only adds and
 replaces files, so a module left behind on an updated machine is inert: the
 kernel no longer loads it. A line node is installed from its floppy, not through

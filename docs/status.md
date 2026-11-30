@@ -139,16 +139,21 @@ discovery.
 
 ## What exists today
 
-- **0.4.11 "Mason" is published**: the installer lists every writable disk with
-  its label, address, free space and state, the operator chooses the target with
-  the arrow keys and Enter, a headless computer takes the empty disk with the
-  most free space, and the medium is the node payload. 0.4.10 remains the
-  previous release: Settings → DNS, the `slave` role name with `line` kept as a
-  compatibility alias, live DNS apply and rollback. 0.4.9 shipped the slave node
+- **0.4.12 "Lumen" is published**: the screen runs at depth 8 when the card
+  allows it (depth 4 stays the fallback), the 16 editable palette entries are the
+  theme ramp, windows carry a shadow, half-cell corners and an alpha notice
+  panel, the top bar is an accent gradient, and motion (title fade, notice slide,
+  adaptive frame rate, `frameRate` in Settings) rides on `uptime`. 0.4.11
+  "Mason" remains the previous release: the installer lists every writable disk
+  with its label, address, free space and state, the operator chooses the target
+  with the arrow keys and Enter, a headless computer takes the empty disk with
+  the most free space, and the medium is the node payload. 0.4.10 was Settings →
+  DNS with the `slave` role name and `line` kept as a compatibility alias;
+  0.4.9 shipped the slave node
   (installer, status publisher, status page), `tc.master` with the registry as
   the DNS, the DNS1 M1-M5 registry protocol and the Nodes, Lines and DNS apps.
   The cluster layer and its apps are gone (decision 25);
-  the manifest is 62 files and the installer image is 244.0 KB of the 512 KB
+  the manifest is 65 files and the installer image is 245.5 KB of the 512 KB
   floppy. Harness: `check`, `sim`, `sim:oc`, `test:naming`, `test:installer`,
   `test:flash`, `test:install`, `test:report`, `test:master`, `test:apps`,
   `test:plant`, `test:link`, `test:bridge`, `test:history`, `test:book`,
@@ -232,7 +237,7 @@ discovery.
   `npm run test:dns` covers the 2-node + master + tablet matrix, delta,
   persistence, resync, EDIT conflicts and state/inbox limits. In-game S9 (event
   argument order, side-as-address, wireless packet size) is still open.
-- **Harness green**: `npm run check` (80 files, 62-file manifest), `test:link`
+- **Harness green**: `npm run check` (86 files, 65-file manifest), `test:link`
   (48 scenarios), `test:dns` (222 checks), `test:bridge`, `test:history`,
   `test:book`, `test:mcp`, `test:field`, `test:plant`, `test:line`, `sim`,
   `sim:oc` and the 55-combination screen matrix.
@@ -294,11 +299,12 @@ F3**: a line is a black box and its rate comes from the boundary deltas
 the RAID probe were removed with the cluster (decision 25). They will never be
 verified because they no longer exist; `tests.md` keeps the section as the record.
 
-**4. What actually remains, in order:** Lumen, the local renderer (0.4.12), the
-sidecar (0.4.13), the bus (0.4.14), and the documentation reconciliation tracked
-in [`canonical.md`](canonical.md) Part III. Everything from 0.4.1 to 0.4.11 is
-delivered except two in-game facts in [`line-node.md`](line-node.md): a bare
-computer booting the flashed floppy, and `setBootAddress` on a plain computer.
+**4. What actually remains, in order:** the sidecar (0.4.13), the bus (0.4.14),
+and the documentation reconciliation tracked in [`canonical.md`](canonical.md)
+Part III. Everything from 0.4.1 to 0.4.12 is delivered except three in-game facts:
+the two in [`line-node.md`](line-node.md) (a bare computer booting the flashed
+floppy, and `setBootAddress` on a plain computer) and the Lumen font and frame
+timing checks in [`lumen.md`](lumen.md).
 
 ## Known risks we accepted
 

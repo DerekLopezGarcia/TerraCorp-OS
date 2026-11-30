@@ -16,8 +16,10 @@ src/boot/install.lua
 src/boot/kernel.lua
 src/init.lua
 src/lib/tc/addr.lua
+src/lib/tc/anim.lua
 src/lib/tc/book.lua
 src/lib/tc/changelog.lua
+src/lib/tc/compose.lua
 src/lib/tc/config.lua
 src/lib/tc/dnsclient.lua
 src/lib/tc/dnsmaster.lua
@@ -40,6 +42,7 @@ src/lib/tc/master.lua
 src/lib/tc/move.lua
 src/lib/tc/naming.lua
 src/lib/tc/net.lua
+src/lib/tc/palette.lua
 src/lib/tc/path.lua
 src/lib/tc/payload.lua
 src/lib/tc/plan.lua

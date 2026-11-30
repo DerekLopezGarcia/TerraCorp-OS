@@ -505,7 +505,7 @@ the hologram wall, sessions.
 ## F3.5 — Line nodes (0.4.9) · built 2026-11-16, tagged 2026-11-27
 
 > Built and cut as 0.4.9 "Flint"; tagged and published as `v0.4.9` on
-> 2026-11-27; `v0.4.11` is now the newest release ([`versioning.md`](versioning.md)
+> 2026-11-27; `v0.4.12` is now the newest release ([`versioning.md`](versioning.md)
 > records both and the remaining in-game caveat). `tc.naming`, `tc.installer` with
 > `boot/install.lua`, the `role = "line"` runtime, `tc.report`, `tc.master`, the
 > Nodes app as the DNS, the Lines app with configuration push and `tc.flash` to
@@ -561,7 +561,7 @@ write `role = "slave"`. The in-game settings walk-through remains manual.
 > writable filesystem with its label, address, free space and state, and the
 > operator chooses the target with the arrow keys and Enter; a headless computer
 > takes the empty disk with the most free space and never a full one. The flasher
-> writes only `tc.payload` (26 files, 244.0 KB of the 512 KB floppy), and
+> writes only `tc.payload` (a 244.0 KB image of the 512 KB floppy), and
 > `tc.installer` accepts a prepared entry list so the image is copied once.
 > Harness: `test:install`, `test:installer`, `test:flash`, `test:naming`, `size`
 > and the screen matrix. See [`line-node.md`](line-node.md) and
@@ -570,6 +570,28 @@ write `role = "slave"`. The in-game settings walk-through remains manual.
 **Exit criteria:** the same floppy installs a node on any disk with room, the
 menu refuses a disk smaller than the image, a full disk is never offered, and the
 floppy is only read. Met in the harness; the in-game walk-through is still owed.
+
+## F3.5d — Lumen, the local renderer (0.4.12) · built 2026-11-30, published 2026-11-30
+
+> Built, cut and published as 0.4.12 "Lumen". The screen asks the card for depth 8
+> and falls back to depth 4; the 16 editable palette entries become the theme ramp
+> (`tc.palette` mirrors the OpenComputers quantiser, including the round-half-up
+> cube candidate and the strict tie rule); `tc.compose` draws a one-cell shadow,
+> half-cell frame corners and an alpha panel; the top bar is an eight-band accent
+> gradient instead of a solid fill; and `tc.anim` drives a title-row fade, a
+> four-cell notice slide and an adaptive frame budget on `computer.uptime`, with
+> `frameRate` (10/15/20/30 Hz, default 15) in Settings. Deliberate deviation from
+> [`lumen.md`](lumen.md): windows open at their final size and focus snaps, because
+> a scale or a focus crossfade hides content or repaints an already drawn window
+> and pushed `gpu.set` calls past the 1.3x budget. Harness: `test:depth`,
+> `test:compose`, `test:anim`, the screen matrix at both depths (110 runs) and
+> `measure` (542 calls for the dashboard against 498 at 0.4.11, 1137 against 1011
+> for the full desktop, identical painted cells).
+
+**Exit criteria:** depth 8 and depth 4 both boot and every scenario renders, the
+frame budget halves the animated rate when a frame is slow, and the paint cost
+stays within 1.3x. Met in the harness; the in-game font check for `▛▜▙▟` and the
+T2 frame-time measurement are still owed.
 
 ## F3.6 — Sidecar (0.4.13) · decided 2026-11-16, not built
 
