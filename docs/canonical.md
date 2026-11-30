@@ -1,4 +1,4 @@
-# Canonical definition — TerraCorp OS 0.4.10 "Compass"
+# Canonical definition — TerraCorp OS 0.4.11 "Mason"
 
 This is the **single authority** for what TerraCorp OS is, what it contains, and
 what each document is allowed to claim. It exists because the design documents
@@ -40,8 +40,8 @@ everything.
 | Product | TerraCorp OS | `src/lib/tc/version.lua:5` |
 | Company (fictional) | TerraCorp Industrial Systems | `version.lua:6` |
 | Tagline | Architects of Dawn | `version.lua:7` |
-| Version | **0.4.10** | `version.lua:8`, `package.json:3` |
-| Codename | **Compass** | `version.lua:9` |
+| Version | **0.4.11** | `version.lua:8`, `package.json:3` |
+| Codename | **Mason** | `version.lua:9` |
 | API level | 1 | `version.lua:10` |
 | License | MIT | `version.lua:11`, `LICENSE` |
 | Platform | Lua 5.3, OpenComputers 1.7.x / 1.8.x, Supersymmetry, MC 1.12.2 + Forge | `AGENTS.md:8-14` |
@@ -49,15 +49,15 @@ everything.
 **Single source of truth for identity is `src/lib/tc/version.lua`.** No other file
 may declare a version as fact; they may only quote it.
 
-**Built and published.** 0.4.10 was built and tagged `v0.4.10` on 2026-11-27 and
-published as a GitHub Release the same day. `v0.4.10` is the newest published
-release, so a machine below 0.4.10 sees Compass on its next check.
+**Built and published.** 0.4.11 was built and tagged `v0.4.11` on 2026-11-30 and
+published as a GitHub Release the same day. `v0.4.11` is the newest published
+release, so a machine below 0.4.11 sees Mason on its next check.
 
-**0.4.9 is the previous release.** It was built on 2026-11-16, tagged `v0.4.9`
-on 2026-11-27 and published. A machine below 0.4.9 updates normally on its next
-check.
+**0.4.10 "Compass" is the previous release**, tagged `v0.4.10` and published on
+2026-11-27: Settings → DNS and the `slave` role name. **0.4.9** was tagged
+`v0.4.9` the same day; a machine below 0.4.9 updates normally on its next check.
 
-**Changelog:** 22 entries, 0.3.21 → 0.4.10, newest last
+**Changelog:** 23 entries, 0.3.21 → 0.4.11, newest last
 (`src/lib/tc/changelog.lua`). 0.4.3 and 0.4.6 have no entry: they were cut under
 those numbers and shipped inside 0.4.8's entry. A node updating from ≤ 0.3.20
 gets no notes for the versions it skipped (`kernel.lua:443-456`).
@@ -507,7 +507,7 @@ The list now lives once, in `src/lib/tc/payload.lua`:
 | Quantity | Now |
 |---|---|
 | payload files | **26** |
-| installer image (payload, marker, config) | **237.3 KB** |
+| installer image (payload, marker, config) | **244.0 KB** |
 | medium | 512 KB floppy, 8 KB margin |
 | gate | `npm run size` — 256 KB target, and fails if image + margin exceeds the medium |
 | closure | `npm run check` — fails with `PAYLOAD GAP` |
@@ -547,7 +547,7 @@ them (F16).
 | Link | `npm run test:link` | the closed command set | **48** scenarios |
 | Bridge | `npm run test:bridge` | HTTP endpoints + mirror parsing | 20 asserts |
 | MCP | `npm run test:mcp` | identity, 9 tools, first answers | 20 asserts |
-| Size | `npm run size` | the payload `payload.files` describes, against a 512 KB medium / 256 KB target | **26 files, 237.3 KB** (see §8.1) |
+| Size | `npm run size` | the payload `payload.files` describes, against a 512 KB medium / 256 KB target | **26 files, 244.0 KB** (see §8.1) |
 | Others | `test:plant`, `history`, `book`, `field`, `line`, `naming`, `installer`, `report`, `master`, `apps`, `flash`, `fetch`, `install`, `boot`, `faults`, `gaia`, `dns` | module-level behaviour | ≈706 assertions + 222 DNS1 checks |
 
 **`check.js` does not validate** icon-code uniqueness or `order` uniqueness —
@@ -564,9 +564,10 @@ in-game: a never-booted computer booting the floppy, and
 (`line-node.md:93-105`).
 
 **Baseline run, 2026-11-24** (Node v26.13.1, npm 11.20.0, dependencies installed
-with `npm install`): `check` 80 files / 0 errors / manifest 62 · `size` 26 files,
-237.3 KB (46 % of the medium) · `test:link` 48 scenarios, 0 failures · `sim` and
-`sim:oc` clean · `test:screens` 55 combinations, no failures · `test:flash`,
+with `npm install`): `check` 80 files / 0 errors / manifest 62 · `size` 26 files
+(the image has grown since; §8.1 records the current figure) · `test:link` 48
+scenarios, 0 failures · `sim` and `sim:oc` clean · `test:screens` 55
+combinations, no failures · `test:flash`,
 `test:installer`, `test:naming`, `test:report`, `test:master`, `test:apps`,
 `test:plant`, `test:history`, `test:book`, `test:field`, `test:line`, `test:gaia`,
 `test:mcp`, `test:bridge`, `test:dns`, `test:docs` all pass — 27 gates, every
@@ -582,13 +583,14 @@ that way.
 ## 10. State of the working tree (read this before trusting any diff)
 
 The folder is a git repository since 2026-11-23, tracking the real upstream:
-`main` → `origin/main`. The 0.4.9 release commit is tagged `v0.4.9`; the 0.4.10
-release commit is tagged `v0.4.10`. The flash-card work still sits uncommitted
-in the working tree.
+`main` → `origin/main`. The 0.4.9 release commit is tagged `v0.4.9`, 0.4.10 is
+tagged `v0.4.10` and 0.4.11 is tagged `v0.4.11`.
 
-**0.4.10 Compass** adds the Settings → DNS page and the `slave` role name while
-keeping `line` as a compatibility alias. `v0.4.10` is the current tag and GitHub
-Release.
+**0.4.11 Mason** ships the installer target menu: `boot/install.lua` lists every
+writable filesystem with its label, address, free space and state, the operator
+chooses with the arrow keys and Enter, a headless computer takes the empty disk
+with the most free space, and the medium is the node payload (26 files,
+244.0 KB). `v0.4.11` is the current tag and GitHub Release.
 
 The files that were unpublished when this audit started now live in specific
 commits:
@@ -658,8 +660,8 @@ small unpublished tail.
 | 24 | Lines are black boxes (2026-11-15) | **Active** |
 | 25 | Racks dropped, slave nodes instead (2026-11-16) | **Active** — supersedes 1, 3–7, 14 and F2, not 20; 12 moot, 13 re-pointed |
 | 26 | The node registry is the DNS (2026-11-16) | **Active** — **reconciled by 26-A**: the hall module stays, the file and the gateway are gone |
-| 27 | The sidecar replaces the card, not the protocol | **Active, not built** (0.4.11) |
-| 28 | A bus may move stock between named endpoints | **Active, not built** (0.4.12) |
+| 27 | The sidecar replaces the card, not the protocol | **Active, not built** (0.4.13) |
+| 28 | A bus may move stock between named endpoints | **Active, not built** (0.4.14) |
 | 29 | DNS1 overlays port 4201 and leaves TC1 intact | **Active** — M5 registry, delta publish, EDIT, state, inbox and console; no TC1 verb or byte changed |
 | 30 | The headless role is `slave`; `line` is a compatibility alias | **Active (0.4.10)** — new installs write `slave`, 0.4.9 volumes keep booting |
 
@@ -721,10 +723,10 @@ and the four documents that listed the 0.4.8 app set were corrected.
 
 | ID | Sev | Finding | Where |
 |---|---|---|---|
-| F13 | **H** | **Fixed 2026-11-23.** `flash.lua` copied whole roots (514.2 KB) onto a 512 KB floppy and refused every flash; it now copies `tc.payload` (26 files, 237.3 KB) | `flash.lua:122`, `payload.lua` |
+| F13 | **H** | **Fixed 2026-11-23.** `flash.lua` copied whole roots (514.2 KB) onto a 512 KB floppy and refused every flash; it now copies `tc.payload` (then 237.3 KB) | `flash.lua:122`, `payload.lua` |
 | F14 | H | **Fixed 2026-11-23.** `size.js` gated a list the flasher did not read; flasher, size gate and `check` now share `src/lib/tc/payload.lua` | `tools/payload.js`, `size.js`, `check.js` |
 | F15 | H | **Resolved 2026-11-23.** `halls.lua` is in the payload because the plant genuinely needs it; `line-node.md` drops it from its "excluded" list | `payload.lua:27` vs `line-node.md:197-200` |
-| F16 | M | **Fixed 2026-11-23.** The installer image is one measured artifact: `npm run size` prints `26 files, 237.3 KB of 256 KB target  (46% of the 512 KB floppy)`, and `line-node.md:43`, `status.md:128` and `roadmap.md:515` carry the same figure | `line-node.md`, `status.md:128`, `roadmap.md:515` |
+| F16 | M | **Fixed 2026-11-23.** The installer image is one measured artifact: `npm run size` then printed the same figure the flasher wrote, and `line-node.md`, `status.md` and `roadmap.md` carried it | `line-node.md`, `status.md`, `roadmap.md` |
 
 ## P4 — Roles, registry, master (7)
 
@@ -828,7 +830,7 @@ its hardware does not exist yet, so each one is decided rather than swept:
 | Symbol | Verdict |
 |---|---|
 | `halls.load` / `halls.save` / `halls.PATH` | **Deleted** — the last thing pretending `/etc/halls.tsv` exists |
-| `tc.move` (`move.run`) | **Kept, harness-only.** Named by decision 28 and covered by `test:field`; it becomes reachable when the bus (0.4.12) lands or the decision is retired. The kernel loads the module at boot (`kernel.lua:737-739`) so the acting layer is instantiated when the bus lands; `move.run` itself is called only from `tools/harness/field-test.lua` |
+| `tc.move` (`move.run`) | **Kept, harness-only.** Named by decision 28 and covered by `test:field`; it becomes reachable when the bus (0.4.14) lands or the decision is retired. The kernel loads the module at boot (`kernel.lua:737-739`) so the acting layer is instantiated when the bus lands; `move.run` itself is called only from `tools/harness/field-test.lua` |
 | `gate:alarms` / `gate:status` | **Kept, read by the Plant app.** The read half of a gate: `Plant` folds `gate:alarms()` into its alarm panel and shows `gate:status()` in its note line (`plant.lua`), so both have a `src/` caller; a gate has no hardware to report on yet, and deleting these would delete the only statement of what a gate reports |
 | `registry.aggregate` / `registry.setRole` | **Deleted** with F20. `role` is gone from the registry (it duplicated the runtime role `config.lua` owns), so there is nothing to set and nothing to count by role |
 | `registry.rename` | **Deleted** — no caller in `src/` or `tools/harness/`: the Nodes app renames by upsert and `test:master` exercises `master:rename`, a separate implementation, so the helper was dead code with a false coverage claim |
@@ -887,8 +889,9 @@ Docs that survive as **records**: `cluster.md`, `relay.md`, `vault.md`,
 
 | Slice | What | Doc | Blocked on |
 |---|---|---|---|
-| 0.4.11 | Sidecar: Forge bridge card + bulk inventory scanner | `sidecar.md` | a mod, not documentation |
-| 0.4.12 | Bus: ports, core, metered moves between named endpoints | `bus.md` | 0.4.11 |
+| 0.4.12 | Lumen: depth 8, the compositor and motion in the local renderer | `lumen.md` | in progress |
+| 0.4.13 | Sidecar: Forge bridge card + bulk inventory scanner | `sidecar.md` | a mod, not documentation |
+| 0.4.14 | Bus: ports, core, metered moves between named endpoints | `bus.md` | 0.4.13 |
 | — | Reference dataset (SuSy Factory Flow) | `research-susy-planner.md` | a pinned commit and a schema read |
 | — | Sessions / remote terminals | `sessions.md`, `terminal-protocol.md` | a new decision: decision 1 is superseded |
 | — | Second hall, real gate, real transport | `status.md:235-236` | hardware the rig does not have |

@@ -31,6 +31,7 @@ return {
     "0.4.8",
     "0.4.9",
     "0.4.10",
+    "0.4.11",
   },
   notes = {
     ["0.3.21"] = {
@@ -139,6 +140,11 @@ return {
       "Master mode shows this computer's full address so a second machine can be pointed at it; leaving Master asks for confirmation because the catalog stops being served.",
       "A failed DNS start restores the previous mode and reports why, and the master cache survives a trip through Off.",
       "The headless publisher is now the slave role; line remains a legacy alias so 0.4.9 volumes still boot.",
+    },
+    ["0.4.11"] = {
+      "Installer: every writable disk is listed with its label, address, free space and state, and the target is chosen with the arrow keys and Enter.",
+      "A headless computer takes the empty disk with the most free space and never a full one; the floppy is only read, so one medium installs every node.",
+      "The medium carries the node payload (26 files, 244.0 KB of the 512 KB floppy) and tc.installer accepts a prepared file list, so the image is copied once.",
     },
   },
 }

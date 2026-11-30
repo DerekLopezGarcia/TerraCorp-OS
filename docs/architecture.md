@@ -17,11 +17,13 @@ OpenComputers BIOS or optional EEPROM manager
 A computer that carries no boot address starts from the installer floppy
 instead. The stock BIOS runs `/init.lua` from the floppy; because the floppy
 carries `/installer.lua`, that runs `boot/install.lua` rather than the kernel.
-It copies the payload onto the first writable HDD, writes the node
-configuration, sets the HDD boot address and reboots. The installed node then
-follows the normal boot sequence in the node role. The rack cluster and its
-`boot/netboot.lua` were **removed with 0.4.9** (decision 25); see
-[`line-node.md`](line-node.md).
+The installer lists every writable filesystem with its free space, asks the
+operator to choose a target when more than one can hold the image, writes the
+node configuration, sets the target's boot address and reboots. A headless
+computer with one empty disk large enough takes that disk without a prompt.
+The installed node then follows the normal boot sequence in the node role. The
+rack cluster and its `boot/netboot.lua` were **removed with 0.4.9** (decision
+25); see [`line-node.md`](line-node.md).
 
 The boot volume contains the contents of `src/`: `init.lua` at its root and the
 kernel under `/boot`. Standard BIOS boot does not require the custom EEPROM

@@ -37,15 +37,17 @@ console.log(
   " KB target  (" + ((imageKB / MEDIUM_KB) * 100).toFixed(0) + "% of the " + MEDIUM_KB + " KB floppy)"
 );
 
-if (imageKB > TARGET_KB) {
-  console.error("FAIL the installer image is over its " + TARGET_KB + " KB budget");
-  process.exit(1);
-}
+// The medium is the hard limit; test it before the 256 KB design target so an
+// oversized image is reported against the constraint it breaks. Both exit 1.
 if (imageKB + MARGIN_KB > MEDIUM_KB) {
   console.error(
     "FAIL the installer image (" + imageKB.toFixed(1) + " KB) plus the " + MARGIN_KB +
     " KB margin no longer fits the " + MEDIUM_KB + " KB medium"
   );
+  process.exit(1);
+}
+if (imageKB > TARGET_KB) {
+  console.error("FAIL the installer image is over its " + TARGET_KB + " KB budget");
   process.exit(1);
 }
 console.log("size: the installer image fits with room to spare");

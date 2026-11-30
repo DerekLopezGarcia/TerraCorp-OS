@@ -58,9 +58,9 @@ Run from the repository root on 2026-11-27; all eight commands exited 0:
 | Gate | Output |
 |---|---|
 | `npm run check` | `80 files checked, 0 errors`; `manifest: 62 files` |
-| `npm run size` | installer image `26 files, 237.3 KB of 256 KB target` — 46% of the 512 KB floppy |
+| `npm run size` | installer image `26 files, 244.0 KB of 256 KB target` — 48% of the 512 KB floppy |
 | `npm run test:naming` | slugs, validation, the label guess and qualification passed |
-| `npm run test:installer` | the image installs, refuses, resumes, never writes the floppy, and accepts slave/line roles |
+| `npm run test:installer` | the image installs, chooses the target disk, refuses, resumes, never writes the floppy, and accepts slave/line roles |
 | `npm run test:report` | names, status frames, cadence, backoff and the page passed |
 | `npm run test:master` | registration, names, the merged view and the registry passed |
 | `npm run test:dns` | `PASS dns: 222 checks passed` — DNS1 M0-M4 transport, registry, delta publish, EDIT, EXEC, state/inbox, persistence and master cache reload |
@@ -1219,7 +1219,7 @@ and still refused for `fs.read`. Both fail when the change is reverted.
 
 0.4.9 build gates (2026-11-23): the six gates that accept the build all pass on
 `main` at `9e93fd6` — `test:naming`, `test:installer`, `test:report`,
-`test:master`, `test:apps` and `npm run size` (`26 files, 237.3 KB`), with
+`test:master`, `test:apps` and `npm run size` (at the 0.4.9 image size), with
 `npm run check` and the manifest passing at that commit. The
 full table, including `test:docs`, `sim`, `sim:oc` and `test:link`, is in
 [0.4.9 build gate checks](#049-build-gate-checks). The release tree is tagged

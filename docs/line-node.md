@@ -1,6 +1,6 @@
 # Slave node
 
-Status: **0.4.10, built and harness-tested 2026-11-27.** The slave node is the
+Status: **0.4.11, built and harness-tested 2026-11-30.** The slave node is the
 smallest thing that keeps one production line observable and published. It
 replaced the cluster layer: no racks, no provisioning, no Vault, no desktop, no
 editor (decision 25). The `line` role remains a 0.4.9 compatibility alias; new
@@ -8,7 +8,7 @@ installs write `slave`.
 
 Built as designed: `tc.naming`, `tc.installer` + `boot/install.lua`, the
 `role = "slave"` runtime, `tc.report`, `tc.master`, and the Nodes and Lines apps.
-`npm run size` holds the installer image at 237.3 KB of the 512 KB floppy, and
+`npm run size` holds the installer image at 244.0 KB of the 512 KB floppy, and
 `test:naming`, `test:installer`, `test:report`, `test:master` and `test:apps`
 cover it. Two facts are still pending an in-game session: a never-booted computer
 booting the floppy, and `setBootAddress` on a plain computer.
@@ -41,7 +41,7 @@ asks for a module the list does not carry. Measured on 2026-11-23:
 
 ```text
 $ npm run size
-  26 files, 237.3 KB of 256 KB target  (46% of the 512 KB floppy)
+  26 files, 244.0 KB of 256 KB target  (48% of the 512 KB floppy)
 ```
 
 The desktop is genuinely out: `tc.theme`, `tc.gfx` and `tc.ui` load only inside
@@ -51,7 +51,7 @@ whole roots and wrote 514.2 KB — more than the medium — while the size gate
 measured a different, hand-written set and reported 155 KB.
 
 Because the installed node runs from the HDD, the floppy no longer caps what the
-node may contain — 237.3 KB is about two fifths of the medium. The real
+node may contain — 244.0 KB is just under half of the medium. The real
 limits are RAM and the tick budget, and both say keep it small. If `link` or
 `gate` earn their place later, they can join without a redesign; the 256 KB
 target stays the design target, not a ceiling imposed by the medium.
@@ -67,15 +67,18 @@ One floppy installs every computer in the plant, and it never gets written to:
 1. Flash the installer medium from the master (decision 26): put a blank floppy
    in a disk drive connected to the master, open **Nodes** and press **I** twice.
    The flasher writes the payload named in `/lib/tc/payload.lua` (26 files; the
-   flashed set is 237.3 KB of the 512 KB floppy), the `/installer.lua` marker that makes `/init.lua` run the
+   flashed set is 244.0 KB of the 512 KB floppy), the `/installer.lua` marker that makes `/init.lua` run the
    installer, and `/etc/terracorp.cfg` with `role = "slave"`, an empty name (the
    node names itself from its output) and this master's address. It refuses a
    floppy holding foreign data and rewrites a floppy it flashed before.
 2. Put the floppy in the new computer and power it on. The BIOS runs `/init.lua`
    from the floppy, which sees `/installer.lua` and runs `boot/install.lua`
-   instead of the kernel. The installer copies the payload to the computer's
-   first writable HDD, writes the configuration there, sets the boot address to
-   that HDD and reboots.
+   instead of the kernel. The installer lists every writable filesystem with
+   its label, address, free space and state; the operator chooses one with the
+   arrow keys and Enter. Without a screen it takes the empty disk with the most
+   free space, never a full one. It copies the payload to the chosen disk,
+   writes the configuration there, sets the boot address to that disk and
+   reboots.
 3. The node boots from its own HDD. Pull the floppy out: it was only read, so it
    installs the next computer.
 

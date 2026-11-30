@@ -1,5 +1,5 @@
-// Test the line node installer: tc.installer and boot/install.lua against
-// in-memory filesystem components.
+// Test the slave node installer: tc.installer and boot/install.lua against
+// in-memory filesystem components, including the install-disk picker.
 //
 //   node tools/harness/test-installer.js
 
@@ -57,4 +57,4 @@ if (failures !== "") {
   process.exit(1);
 }
 
-console.log("installer: the image installs, refuses, resumes and never writes the floppy");
+console.log("installer: the image installs, picks the target disk, refuses, resumes and never writes the floppy");

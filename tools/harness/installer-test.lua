@@ -1,6 +1,6 @@
--- Tests for the line node installer: the engine (tc.installer) and the entry
--- that runs from the floppy (boot/install.lua). Run through
--- tools/harness/test-installer.js.
+-- Tests for the slave node installer: the engine (tc.installer) and the entry
+-- that runs from the floppy (boot/install.lua), including target selection.
+-- Run through tools/harness/test-installer.js.
 --
 -- The volumes are in memory and behave like a filesystem component. Two things
 -- matter here: the floppy is only ever read, and nothing half-written survives
@@ -459,8 +459,8 @@ local function loadEntry()
   return chunk()
 end
 
-local function fakeComputer()
-  local state = { boot = nil, shutdown = nil, clock = 0 }
+local function fakeComputer(keys)
+  local state = { boot = nil, shutdown = nil, clock = 0, keys = keys or {} }
   state.computer = {
     address = function()
       return "floppy-owner"
@@ -469,6 +469,11 @@ local function fakeComputer()
       return state.clock
     end,
     pullSignal = function()
+      state.clock = state.clock + 0.5
+      local key = table.remove(state.keys, 1)
+      if key then
+        return "key_down", key[1], key[2]
+      end
       return nil
     end,
     setBootAddress = function(address)
@@ -485,9 +490,19 @@ local function fakeComputer()
   return state
 end
 
-local function fakeComponent(volumes)
+local function fakeComponent(volumes, display)
   return {
     list = function(kind)
+      if (kind == "gpu" or kind == "screen") and display then
+        local done = false
+        return function()
+          if not done then
+            done = true
+            return kind .. "-1", kind
+          end
+          return nil
+        end
+      end
       local kindIndex = 0
       local addresses = {}
       for address in pairs(volumes) do
@@ -504,10 +519,13 @@ local function fakeComponent(volumes)
       end
     end,
     proxy = function(address)
+      if display and display[address] then
+        return display[address]
+      end
       return volumes[address]
     end,
     invoke = function(address, method, ...)
-      local volume = volumes[address]
+      local volume = display and display[address] or volumes[address]
       if not volume or type(volume[method]) ~= "function" then
         return nil, "no such method"
       end
@@ -516,18 +534,22 @@ local function fakeComponent(volumes)
   }
 end
 
-local function runEntry(floppyVolume, targetVolume)
+local function runEntryVolumes(floppyVolume, extraVolumes, opts)
+  opts = opts or {}
   local entry, reason = loadEntry()
   if not entry then
     failures[#failures + 1] = "install.lua did not load: " .. tostring(reason)
     return nil
   end
-  local volumes = { ["floppy"] = floppyVolume, ["hdd"] = targetVolume }
-  local state = fakeComputer()
+  local volumes = { ["floppy"] = floppyVolume }
+  for address, volume in pairs(extraVolumes or {}) do
+    volumes[address] = volume
+  end
+  local state = fakeComputer(opts.keys)
   local floppy = vfs.new(floppyVolume)
   local ok, why = pcall(entry.run, {
     address = "floppy",
-    component = fakeComponent(volumes),
+    component = fakeComponent(volumes, opts.display),
     computer = state.computer,
     read = function(path)
       return floppy.read(path)
@@ -538,6 +560,10 @@ local function runEntry(floppyVolume, targetVolume)
     return nil
   end
   return state, why
+end
+
+local function runEntry(floppyVolume, targetVolume)
+  return runEntryVolumes(floppyVolume, { ["hdd"] = targetVolume })
 end
 
 do
@@ -565,6 +591,54 @@ do
   equal(state and state.boot, nil, "an existing node keeps its boot address")
   equal(state and state.shutdown, nil, "an existing node is not rebooted")
   equal(target.files["boot/kernel.lua"], "old kernel", "the existing runtime is untouched")
+end
+
+do
+  -- Two disks, no screen: the first sorted disk is too small, so the installer
+  -- must not blindly take it. It chooses the empty disk that fits.
+  local tiny = newVolume({ total = 256 })
+  local big = newVolume()
+  local state = runEntryVolumes(image(), { ["hdd"] = tiny, ["ssd"] = big })
+  check(state ~= nil, "the entry runs with several disks")
+  equal(state and state.boot, "ssd", "the installer skips the too-small disk")
+  check(vfs.new(big).exists("/boot/kernel.lua"), "the fitting disk receives the runtime")
+  check(not vfs.new(tiny).exists("/boot/kernel.lua"), "the too-small disk stays untouched")
+end
+
+do
+  -- With a screen, the operator picks the disk. The first row is selected by
+  -- default; Down moves to the second row and Enter installs there.
+  local gpu
+  local rows = {}
+  gpu = {
+    bind = function() return true end,
+    getResolution = function() return 80, 25 end,
+    setBackground = function() return true end,
+    setForeground = function() return true end,
+    fill = function() return true end,
+    set = function(x, y, text)
+      rows[y] = (rows[y] or "") .. tostring(text or "")
+      return true
+    end,
+  }
+  local first = newVolume()
+  local second = newVolume()
+  local state = runEntryVolumes(image(), { ["hdd"] = first, ["ssd"] = second }, {
+    keys = { { 0, 208 }, { 13, 28 } },
+    display = { ["gpu-1"] = gpu, ["screen-1"] = {} },
+  })
+  check(state ~= nil, "the entry runs the disk menu")
+  local menu = {}
+  for row = 1, 25 do
+    menu[row] = rows[row] or ""
+  end
+  menu = table.concat(menu, "\n")
+  check(menu:find("hdd", 1, true) ~= nil and menu:find("ssd", 1, true) ~= nil,
+    "the menu lists every disk by name")
+  check(menu:find("1024/1024", 1, true) ~= nil, "the menu shows free and total space")
+  equal(state and state.boot, "ssd", "the chosen disk gets the boot address")
+  check(vfs.new(second).exists("/boot/kernel.lua"), "the chosen disk receives the runtime")
+  check(not vfs.new(first).exists("/boot/kernel.lua"), "the unchosen disk stays untouched")
 end
 
 if checked == 0 then

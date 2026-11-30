@@ -65,7 +65,25 @@ requests are required. If there is no Internet Card, no stable release,
 insufficient disk space, or a download/validation error, the current
 installation remains in place.
 
-## Tagging 0.4.10
+## Tagging 0.4.11
+
+**Decision (2026-11-30): cut and publish `v0.4.11`.** Mason ships the installer
+target menu: every writable filesystem is listed with its label, address, free
+space and state, the operator chooses with the arrow keys and Enter, a headless
+computer takes the empty disk with the most free space, and the medium carries
+`tc.payload` (26 files, 244.0 KB of the 512 KB floppy). `tc.installer` accepts a
+prepared entry list, so the image is copied once and the floppy is only read.
+
+The release takes the slot the sidecar plan had reserved. 0.4.12 is reserved for
+Lumen, the local renderer ([`lumen.md`](lumen.md)); the sidecar moves to 0.4.13
+and the bus to 0.4.14, and `canonical.md`, `status.md`, `roadmap.md`,
+`sidecar.md`, `bus.md`, `names.md` and `external-link.md` carry the new numbers.
+`check`, `sim`, `sim:oc`, `size`, `test:docs`, `test:install`, `test:installer`,
+`test:flash`, `test:naming` and the screen matrix are green at the tag. The
+in-game walk-through (a never-booted computer, the disk menu, one node install)
+is still owed and is recorded as a caveat.
+
+## Previous release: 0.4.10
 
 **Decision (2026-11-27): cut and publish `v0.4.10`.** Compass adds the
 Settings → DNS page and the `slave` role name while keeping `line` as a

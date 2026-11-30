@@ -5,8 +5,8 @@ return {
   product = "TerraCorp OS",
   company = "TerraCorp Industrial Systems",
   tagline = "Architects of Dawn",
-  version = "0.4.10",
-  codename = "Compass",
+  version = "0.4.11",
+  codename = "Mason",
   api = 1,
   license = "MIT",
 }

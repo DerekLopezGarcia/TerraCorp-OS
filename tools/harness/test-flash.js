@@ -42,4 +42,4 @@ if (failures !== "") {
   process.exit(1);
 }
 
-console.log("flash: the medium is chosen, written, refused when foreign, and installs");
+console.log("flash: the medium is chosen, written, refused when foreign or below the budget, and installs");

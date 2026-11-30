@@ -325,6 +325,34 @@ do
 end
 
 do
+  -- flash.lua:174 accepts a medium whose free space is exactly the payload plus
+  -- flash.MARGIN, and refuses one byte less. Derive both totals from collect(),
+  -- so this case cannot drift from the payload it is proving.
+  local master = masterVolume()
+  local probe = newFlash({ ["fs-boot"] = master })
+  local entries, payloadBytes = probe:collect()
+  check(entries ~= nil, "the payload collects for the boundary case")
+  payloadBytes = tonumber(payloadBytes) or 0
+
+  local boundary = payloadBytes + flash.MARGIN
+
+  local exact = newVolume({ total = boundary })
+  local flasher = newFlash({ ["fs-boot"] = master, ["floppy-1"] = exact })
+  local summary, reason = flasher:auto({})
+  check(summary ~= nil,
+    "a medium with exactly payload + margin free is accepted (" .. tostring(reason) .. ")")
+  check(summary ~= nil and summary.bytes <= boundary,
+    "the accepted flash fits the boundary medium (" ..
+    tostring(summary and summary.bytes) .. " of " .. boundary .. " bytes)")
+
+  local short = newVolume({ total = boundary - 1 })
+  local flasher2 = newFlash({ ["fs-boot"] = master, ["floppy-1"] = short })
+  local summary2, reason2 = flasher2:auto({})
+  check(summary2 == nil, "one byte below payload + margin is refused")
+  contains(reason2, "KB free", "the boundary refusal names the shortfall")
+end
+
+do
   local flasher = newFlash({ ["fs-boot"] = masterVolume() })
   local summary, reason = flasher:auto({})
   check(summary == nil, "no medium means no flash")

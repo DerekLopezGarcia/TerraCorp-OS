@@ -211,7 +211,10 @@ function installer.install(target, source, opts)
     state = "reinstalled"
   end
 
-  local entries, total = installer.collect(source)
+  local entries, total = opts.entries, opts.total
+  if not entries or type(total) ~= "number" then
+    entries, total = installer.collect(source)
+  end
   if not entries then
     return nil, total
   end

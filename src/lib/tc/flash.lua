@@ -1,12 +1,12 @@
 -- Floppy flasher for line node installers.
 --
--- The master already holds the runtime, so it can write the installer medium
--- itself: the tree, the `/installer.lua` marker that makes `/init.lua` run the
--- installer, and a node configuration that already names the master. The floppy
--- is then only read, so it commissions one computer after another.
+-- The master already holds the runtime, so it writes the installer medium: the
+-- runtime files, the `/installer.lua` marker, and a node configuration naming the
+-- master. The floppy is only read, so it commissions one computer after another.
 --
--- Only `/init.lua`, `/boot`, `/lib`, `/apps` are written. `/var` and the master's
--- own `/etc` never travel: the medium gets a fresh configuration.
+-- Only the files in `tc.payload` (`/init.lua`, `/boot`, `/lib/tc`), the marker
+-- and a fresh `/etc/terracorp.cfg` are written; `/var` and the master's `/etc`
+-- never travel.
 
 local vfsModule = require("tc.vfs")
 local installer = require("tc.installer")
