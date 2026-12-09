@@ -653,7 +653,7 @@ small unpublished tail.
 | 4–7 | Core apps, 0.3.x split, rack discovery | **Superseded by 25** |
 | 8 | Plant readout ships before sessions | **Active** |
 | 9 | External link on one machine first; WAN parked | **Active** |
-| 10 | TerraCorp is the control plane, not the transport | **Amended by 28** |
+| 10 | TerraCorp is the control plane, not the transport | **Active** — the amendment by 28 fell with it (31) |
 | 11 | AE2 is a crafting terminal, not the store | **Active** |
 | 12 | Vault holds files, not goods | **Moot** — the Vault is gone (25). The rule survives as: *the OS never stores goods; the world's containers do.* |
 | 13 | Recipes are calibrated before trusted | **Active** (subject moved: the book is local) |
@@ -670,8 +670,9 @@ small unpublished tail.
 | 24 | Lines are black boxes (2026-11-15) | **Active** |
 | 25 | Racks dropped, slave nodes instead (2026-11-16) | **Active** — supersedes 1, 3–7, 14 and F2, not 20; 12 moot, 13 re-pointed |
 | 26 | The node registry is the DNS (2026-11-16) | **Active** — **reconciled by 26-A**: the hall module stays, the file and the gateway are gone |
-| 27 | The sidecar replaces the card, not the protocol | **Active, not built** (0.4.14) |
-| 28 | A bus may move stock between named endpoints | **Active, not built** (0.4.15) |
+| 27 | The sidecar replaces the card, not the protocol | **Discarded 2026-12-09 by 31** — never built |
+| 28 | A bus may move stock between named endpoints | **Discarded 2026-12-09 by 31** — never built |
+| 31 | No Forge mod: the sidecar and the bus are discarded (2026-12-09) | **Active** — the pack stays stock; HTTP over the Internet Card is the only link transport |
 | 29 | DNS1 overlays port 4201 and leaves TC1 intact | **Active** — M5 registry, delta publish, EDIT, state, inbox and console; no TC1 verb or byte changed |
 | 30 | The headless role is `slave`; `line` is a compatibility alias | **Active (0.4.10)** — new installs write `slave`, 0.4.9 volumes keep booting |
 
@@ -840,7 +841,7 @@ its hardware does not exist yet, so each one is decided rather than swept:
 | Symbol | Verdict |
 |---|---|
 | `halls.load` / `halls.save` / `halls.PATH` | **Deleted** — the last thing pretending `/etc/halls.tsv` exists |
-| `tc.move` (`move.run`) | **Kept, harness-only.** Named by decision 28 and covered by `test:field`; it becomes reachable when the bus (0.4.15) lands or the decision is retired. The kernel loads the module at boot (`kernel.lua:737-739`) so the acting layer is instantiated when the bus lands; `move.run` itself is called only from `tools/harness/field-test.lua` |
+| `tc.move` (`move.run`) | **Kept, harness-only.** Named by decision 28 and covered by `test:field`; decision 28 was discarded on 2026-12-09 (decision 31), so the bus will not land; whether `tc.move` stays on its Transposer transport or goes is a separate decision still open. The kernel loads the module at boot (`kernel.lua:737-739`) so the acting layer is instantiated when the bus lands; `move.run` itself is called only from `tools/harness/field-test.lua` |
 | `gate:alarms` / `gate:status` | **Kept, read by the Plant app.** The read half of a gate: `Plant` folds `gate:alarms()` into its alarm panel and shows `gate:status()` in its note line (`plant.lua`), so both have a `src/` caller; a gate has no hardware to report on yet, and deleting these would delete the only statement of what a gate reports |
 | `registry.aggregate` / `registry.setRole` | **Deleted** with F20. `role` is gone from the registry (it duplicated the runtime role `config.lua` owns), so there is nothing to set and nothing to count by role |
 | `registry.rename` | **Deleted** — no caller in `src/` or `tools/harness/`: the Nodes app renames by upsert and `test:master` exercises `master:rename`, a separate implementation, so the helper was dead code with a false coverage claim |
@@ -897,10 +898,11 @@ Docs that survive as **records**: `cluster.md`, `relay.md`, `vault.md`,
 
 ## Designed, not built
 
+The sidecar (0.4.14) and the bus (0.4.15) were **discarded** on 2026-12-09
+(decision 31) and are no longer in this table; `sidecar.md` and `bus.md` are records.
+
 | Slice | What | Doc | Blocked on |
 |---|---|---|---|
-| 0.4.14 | Sidecar: Forge bridge card + bulk inventory scanner | `sidecar.md` | a mod, not documentation |
-| 0.4.15 | Bus: ports, core, metered moves between named endpoints | `bus.md` | 0.4.14 |
 | — | Reference dataset (SuSy Factory Flow) | `research-susy-planner.md` | a pinned commit and a schema read |
 | — | Sessions / remote terminals | `sessions.md`, `terminal-protocol.md` | a new decision: decision 1 is superseded |
 | — | Second hall, real gate, real transport | `status.md:235-236` | hardware the rig does not have |

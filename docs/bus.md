@@ -1,6 +1,10 @@
 # Bus
 
-Status: **decided 2026-11-16; not built.** The transport half of the sidecar: a
+> **Discarded 2026-12-09 (decision 31).** The Forge mod that would have
+> carried the bus will not be made. Kept as the record; `move` keeps its
+> adjacent-Transposer transport and decision 10 stands unamended.
+
+Status: decided 2026-11-16; never built. The transport half of the sidecar: a
 port block next to any container and a core that lets the OS move items and fluids
 between **any two of them, by name, at any distance** — a Transposer's reach
 without a Transposer's face.

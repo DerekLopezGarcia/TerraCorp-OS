@@ -1,6 +1,10 @@
 # Sidecar
 
-Status: **decided 2026-11-16; not built.** A small Forge mod that takes the
+> **Discarded 2026-12-09 (decision 31).** The Forge mod will not be made.
+> Kept as the record of the design; nothing here ships, and the Internet Card
+> over HTTP remains the only link transport.
+
+Status: decided 2026-11-16; never built. A small Forge mod that takes the
 Internet Card out of the plant's path to the bridge and adds the one read the OS
 cannot afford today: a whole inventory in a single host call.
 

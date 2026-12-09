@@ -1,6 +1,6 @@
 # Status — where the plan stands
 
-Last updated: 2026-11-27. This is the "pick it up cold" page: what we decided,
+Last updated: 2026-12-09. This is the "pick it up cold" page: what we decided,
 what exists, what is only on paper, and what blocks what. The authoritative
 detail lives in the linked documents; this page is the index and the honest
 ledger.
@@ -35,7 +35,7 @@ OS de planta (OC)    ──  lee, cachea, alarma, muestra; gates y setpoints
 The first three rows are optional. The fourth row is the product: it must show
 exact stocks and raise its own alarms with nothing else running.
 
-## Decisions, 1-30
+## Decisions, 1-31
 
 1-7 are the original frame: system model (app server + terminals), no accounts,
 native Remote Terminals, data-center autonomy, core apps, 0.3.x split, rack
@@ -99,7 +99,8 @@ discovery.
     ships `halls.lua` because the plant requires it (`payload.lua:27`), and
     `plant.halls` stays a read verb (`link.lua:48`). A second hall would be a new
     decision, not a new table format.
-27. **The sidecar replaces the card, not the protocol (2026-11-16), not built.**
+27. **The sidecar replaces the card, not the protocol (2026-11-16). Discarded
+    2026-12-09 (decision 31); kept as the record.**
     A Forge card moves the same frames off the desktop loop, which the Internet
     Card cannot: it refuses loopback until `settings.conf` is edited and blocks
     while its request handle is read. A scanner block reads a container for items,
@@ -110,7 +111,8 @@ discovery.
     transport yet: the selector arrives with the sidecar, because `config.set`
     rejects a name no default declares.
     See [`sidecar.md`](sidecar.md).
-28. **A bus may move stock between named endpoints (2026-11-16), not built.** This
+28. **A bus may move stock between named endpoints (2026-11-16). Discarded
+    2026-12-09 (decision 31); decision 10 stands unamended.** This
     amends 10: TerraCorp still does not run the plant's logistics, but it may
     execute one metered, reported move between two bindings, which is what a
     decentralised warehouse needs. `move` keeps its contract; only the transport
@@ -136,31 +138,51 @@ discovery.
     whatever it watches. `line` remains accepted as a compatibility alias so a
     0.4.9 volume still boots; the installer, flasher, node tags and status text
     write `slave`. Settings does not switch the OS role.
+31. **No Forge mod: the sidecar and the bus are discarded (2026-12-09).** The
+    operator decided the mod addon will not be made. Decisions 27 and 28 leave the
+    plan with it, together with phase F3.6 and the 0.4.14/0.4.15 slots. The pack
+    stays stock: the Internet Card and plain HTTP remain the only link transport
+    (with the `settings.conf` loopback exception and the blocking read), a
+    container is read through a Transposer at 50 ms per host call, and `move`
+    keeps its adjacent-Transposer transport. Decision 10 returns to its original
+    wording: TerraCorp is the control plane, never the transport. `tc.move` stays
+    as a harness-only module until a separate decision keeps or removes it.
+    [`sidecar.md`](sidecar.md) and [`bus.md`](bus.md) are kept as the record.
 
 ## What exists today
 
-- **0.4.13 "Lantern" is published**: Lumen's renderer plus the boot fix for a
-  node without `computer.realTime` — the frame budget times itself with
-  `uptime` and the console `tps` command reports the missing clock. **0.4.12
-  "Lumen"** is the previous release: the screen runs at depth 8 when the card
-  allows it (depth 4 stays the fallback), the 16 editable palette entries are the
-  theme ramp, windows carry a shadow, half-cell corners and an alpha notice
-  panel, the top bar is an accent gradient, and motion (title fade, notice slide,
-  adaptive frame rate, `frameRate` in Settings) rides on `uptime`. 0.4.11
-  "Mason" ships the installer target menu: the installer lists every writable disk
-  with its label, address, free space and state, the operator chooses the target
-  with the arrow keys and Enter, a headless computer takes the empty disk with
-  the most free space, and the medium is the node payload. 0.4.10 was Settings →
-  DNS with the `slave` role name and `line` kept as a compatibility alias;
-  0.4.9 shipped the slave node
-  (installer, status publisher, status page), `tc.master` with the registry as
-  the DNS, the DNS1 M1-M5 registry protocol and the Nodes, Lines and DNS apps.
-  The cluster layer and its apps are gone (decision 25);
-  the manifest is 65 files and the installer image is 246.4 KB of the 512 KB
-  floppy. Harness: `check`, `sim`, `sim:oc`, `test:naming`, `test:installer`,
-  `test:flash`, `test:install`, `test:report`, `test:master`, `test:apps`,
-  `test:plant`, `test:link`, `test:bridge`, `test:history`, `test:book`,
-  `test:mcp`, `test:field`, `test:line` and the screen matrix.
+- **0.4.13 "Lantern" is the current release** (tag `v0.4.13`, 2026-11-30): the
+  patch cut after Lumen's first in-game boot. The real machine stopped at
+  `boot/kernel.lua:377` because this pack has no `computer.realTime`; the frame
+  budget now times itself with `uptime` one server tick at a time and widens the
+  slow-frame threshold to two ticks, the console `tps` command says the node has
+  no wall clock, and `test:faults` boots `dashboard`, `console` and `settings`
+  with `--no-realtime` so the crash cannot come back. Same payload files as 0.4.12.
+  **Owed in-game:** a second boot of 0.4.13, the font check for `▛▜▙▟` and the T2
+  frame-time measurement ([`lumen.md`](lumen.md) §11).
+- **0.4.12 "Lumen"** (2026-11-30), the local renderer: the screen runs at depth 8
+  when the card allows it and falls back to depth 4; `tc.palette` makes the 16
+  editable entries the theme ramp and mirrors the OpenComputers quantiser;
+  `tc.compose` draws a one-cell window shadow, half-cell corners and an alpha
+  notice panel; the top bar is an eight-band accent gradient; `tc.anim` drives a
+  title fade, a notice slide and an adaptive frame budget on `uptime`, with
+  `frameRate` (10/15/20/30 Hz, default 15) in Settings. Windows open at their
+  final size on purpose, to stay inside the 1.3x paint budget (`measure`: 542
+  calls for the dashboard against 498 at 0.4.11). Covered by `test:depth`,
+  `test:compose`, `test:anim` and the screen matrix at both depths.
+- **0.4.11 "Mason"** (2026-11-30), the installer target menu: `boot/install.lua`
+  lists every writable disk with its label, address, free space and state, the
+  operator picks the target with the arrow keys and Enter, a headless computer
+  takes the empty disk with the most free space and never a full one, and the
+  floppy is only read. The flasher writes only the node payload. Covered by
+  `test:install`, `test:installer`, `test:flash`, `test:naming` and `size`.
+  **Owed in-game:** the installer walk-through on real disks.
+- **0.4.10 "Compass"** was Settings → DNS with the `slave` role name and `line`
+  kept as a compatibility alias; **0.4.9** shipped the slave node (installer,
+  status publisher, status page), `tc.master` with the registry as the DNS, the
+  DNS1 M1-M5 registry protocol and the Nodes, Lines and DNS apps. The cluster
+  layer and its apps are gone (decision 25). The manifest is 65 files and the
+  installer image is 246.4 KB of the 512 KB floppy (`npm run size`: 26 files).
 - **0.3.x was built and tagged** up to `v0.3.33`; its remaining in-game checklist
   died with the cluster (decision 25) and will never be finished, because the
   features are gone. What survives into today's product: the desktop shell with
@@ -240,10 +262,13 @@ discovery.
   `npm run test:dns` covers the 2-node + master + tablet matrix, delta,
   persistence, resync, EDIT conflicts and state/inbox limits. In-game S9 (event
   argument order, side-as-address, wireless packet size) is still open.
-- **Harness green**: `npm run check` (86 files, 65-file manifest), `test:link`
-  (48 scenarios), `test:dns` (222 checks), `test:bridge`, `test:history`,
-  `test:book`, `test:mcp`, `test:field`, `test:plant`, `test:line`, `sim`,
-  `sim:oc` and the 55-combination screen matrix.
+- **Harness green on 2026-12-09** at `v0.4.13` (Node v22): `npm run check`
+  (86 files, 65-file manifest), `size` (26 files, 246.4 KB), `sim`, `sim:oc`
+  and all 41 `test:*` scripts exit 0 — among them `test:link` (48 scenarios),
+  `test:dns` (222 checks), `test:depth` (92 checks), `test:compose` (153
+  checks), `test:anim` (119 checks), `test:faults` with `--no-realtime`,
+  `test:docs` and the screen matrix (55 combinations at depth 4 and depth 8,
+  110 runs). `npm run` exposes **61** scripts.
 - **The line program parser and the planner**: `tc.line` parses
   `/etc/lines/*.line` (`stock in/out`, multiple rules, multi-item/fluid terms,
   `ticks`/`limit`) without executing it, and `tc.book` + `tc.plan` are built on
@@ -277,11 +302,11 @@ discovery.
 | Area | Document | Slice |
 |---|---|---|
 | Reference dataset (SuSy Factory Flow) | [`research-susy-planner.md`](research-susy-planner.md) | optional |
-| Sidecar transport (bridge card) and bulk reads (scanner) | [`sidecar.md`](sidecar.md) | 0.4.14 |
-| Bus: ports, core and metered moves between named endpoints | [`bus.md`](bus.md) | 0.4.15 |
 
 Nothing here has a line of code yet, and none of it is required for F3: the
-reference dataset is optional. The gateway was **removed**, not deferred
+reference dataset is optional. The sidecar ([`sidecar.md`](sidecar.md)) and the
+bus ([`bus.md`](bus.md)) were **discarded** on 2026-12-09 (decision 31), not
+deferred: there will be no Forge mod, and both documents stay as the record. The gateway was **removed**, not deferred
 (decisions 25 and 26); [`middleware.md`](middleware.md) is the record of that
 design. The 0.4.3 and 0.4.6 modules exist but their in-game halves need hardware
 the rig does not have.
@@ -302,12 +327,24 @@ F3**: a line is a black box and its rate comes from the boundary deltas
 the RAID probe were removed with the cluster (decision 25). They will never be
 verified because they no longer exist; `tests.md` keeps the section as the record.
 
-**4. What actually remains, in order:** the sidecar (0.4.14), the bus (0.4.15),
-and the documentation reconciliation tracked in [`canonical.md`](canonical.md)
-Part III. Everything from 0.4.1 to 0.4.13 is delivered except three in-game facts:
-the two in [`line-node.md`](line-node.md) (a bare computer booting the flashed
-floppy, and `setBootAddress` on a plain computer) and the Lumen font and frame
-timing checks in [`lumen.md`](lumen.md).
+**4. What actually remains, in order:**
+
+1. **In-game verification of what is shipped.** Everything from 0.4.1 to 0.4.13
+   is delivered and green in the harness; these facts still need the game:
+   - 0.4.13: a second boot, the `▛▜▙▟` font check and the T2 frame time
+     ([`lumen.md`](lumen.md) §11);
+   - 0.4.11: the installer menu walk-through on real disks;
+   - 0.4.10: the Settings → DNS walk-through;
+   - DNS1 S9: event argument order, side-as-address and wireless packet size
+     ([`tools/in-game/dns-s9.md`](../tools/in-game/dns-s9.md));
+   - the two line-node facts in [`line-node.md`](line-node.md): a bare computer
+     booting the flashed floppy, and `setBootAddress` on a plain computer.
+2. **The documentation reconciliation** tracked in [`canonical.md`](canonical.md)
+   Part III.
+3. **The next phase is not chosen.** With F3.6 discarded (decision 31), no
+   0.4.x slice is planned after 0.4.13. The roadmap's next phase is F4 Sessions
+   (0.5); whether F3 closes first or another 0.4.x slice is opened is an operator
+   decision still to make.
 
 ## Known risks we accepted
 
@@ -322,6 +359,10 @@ timing checks in [`lumen.md`](lumen.md).
 - A dead service means no long history or cross-hall plan: the OS keeps reading,
   alarming and holding gates.
 - No in-world redundancy for the readout; a dead computer is silence.
+- Without the sidecar (decision 31) the Internet Card stays the only link: a
+  server needs the `settings.conf` loopback exception, an exchange blocks the
+  desktop loop while its handle is read, and every container read or stack moved
+  costs a 50 ms host call through a Transposer.
 
 ## Resuming cold
 
