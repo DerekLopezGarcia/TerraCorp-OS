@@ -16,7 +16,9 @@ Status: **phase 1 and 2 implemented**, merged for 0.3.20. What exists today:
 the link, and the link does not need the service: the four verbs read the
 service cache, so a missing bridge leaves the readout untouched.
 
-**2026-11-16: a second transport is decided, not built** ([`sidecar.md`](sidecar.md)).
+**2026-11-16: a second transport was decided; discarded 2026-12-09** (decision 31,
+[`sidecar.md`](sidecar.md)). No mod will be made, so option A is the only transport.
+The paragraph below is the record of what was decided.
 Option A stays shipped and stays the default. The sidecar replaces only the route
 from the computer to the bridge — a card component instead of the Internet Card —
 and adds a bulk inventory read. The protocol, the command table, the control tiers
@@ -103,7 +105,7 @@ which this project does not ask for and does not rely on.
 | A | Outbound HTTP poll to a bridge | Any server, no port forwarding | **Shipped; default** |
 | B | TC1 frames over the rack bus / modem | Only computers inside the world | **Retired** with the racks (decision 25); in-world publishing is the master link in [`line-node.md`](line-node.md) |
 | C | Written bundle on a floppy or disk | Manual swap | Fine as a fallback, not a channel |
-| D | Sidecar card component, outbound from a mod thread | Same as A, without the Internet Card or the `settings.conf` exception | **Decided 2026-11-16; not built** ([`sidecar.md`](sidecar.md)) |
+| D | Sidecar card component, outbound from a mod thread | Same as A, without the Internet Card or the `settings.conf` exception | **Discarded 2026-12-09** (decision 31); never built ([`sidecar.md`](sidecar.md)) |
 
 A, B and D are not exclusive: they share the same command surface, so an in-world
 agent, an external agent and a sidecar client speak the same verbs. D changes how
@@ -557,8 +559,9 @@ once it does not.
    polling, with the token and the loop-safe state machine. Shipped.
 2. **Automation.** `fs.write`, `fs.append`, `fs.mkdir`, `fs.remove`, `fs.move`,
    `app.open`, `app.close`, `reboot`, behind `linkControl`. Shipped.
-3. **The sidecar.** The same command surface over a card component instead of the
-   Internet Card, with a bulk inventory read — [`sidecar.md`](sidecar.md), 0.4.14.
+3. ~~**The sidecar.**~~ The same command surface over a card component instead of the
+   Internet Card, with a bulk inventory read — [`sidecar.md`](sidecar.md).
+   **Discarded 2026-12-09** (decision 31).
    The rack-bus option (row B in Options above) is **retired**: it needed hardware decision 25
    deleted.
 

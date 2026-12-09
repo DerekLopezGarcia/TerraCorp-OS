@@ -505,7 +505,7 @@ the hologram wall, sessions.
 ## F3.5 — Line nodes (0.4.9) · built 2026-11-16, tagged 2026-11-27
 
 > Built and cut as 0.4.9 "Flint"; tagged and published as `v0.4.9` on
-> 2026-11-27; `v0.4.12` is now the newest release ([`versioning.md`](versioning.md)
+> 2026-11-27; `v0.4.13` is now the newest release ([`versioning.md`](versioning.md)
 > records both and the remaining in-game caveat). `tc.naming`, `tc.installer` with
 > `boot/install.lua`, the `role = "line"` runtime, `tc.report`, `tc.master`, the
 > Nodes app as the DNS, the Lines app with configuration push and `tc.flash` to
@@ -602,7 +602,14 @@ stays within 1.3x. Met in the harness. With 0.4.13 the desktop also boots on a
 node without a wall clock. The in-game font check for `▛▜▙▟`, the T2 frame-time
 measurement and a second boot of 0.4.13 are still owed.
 
-## F3.6 — Sidecar (0.4.14) · decided 2026-11-16, not built
+## F3.6 — Sidecar (0.4.14) · decided 2026-11-16, discarded 2026-12-09
+
+> **Discarded 2026-12-09 (decision 31).** The operator decided the Forge mod
+> addon will not be made, so the sidecar card, the scanner and the bus leave the
+> plan, and the 0.4.14 and 0.4.15 slots are free. Nothing below was built. The
+> pack stays stock: the Internet Card over HTTP remains the only link transport
+> and reads and moves keep going through Transposers. The section is kept as the
+> record of the design.
 
 **Goal:** take the Internet Card out of the plant's critical path, read a container
 without giving it a Transposer, and move stock between named endpoints that a pipe
@@ -739,6 +746,9 @@ vanishing, terminal file reads/writes still work, and one line node fails
 without data corruption or taking down the rest of the plant.
 
 ## F7 — Logistics automation (0.8)
+
+> The bus that F3.6 would have supplied is discarded (decision 31): any `move`
+> in this phase uses the adjacent-Transposer transport `tc.move` already has.
 
 **Goal:** act on the readout: hold a stock at its limit without an operator
 watching it. Design in [`crafting.md`](crafting.md), [`recipes.md`](recipes.md),
@@ -997,7 +1007,8 @@ action; the wall shows the same numbers as the panel.
     ships `halls.lua` because the plant requires it (`payload.lua:27`), and
     `plant.halls` stays a read verb (`link.lua:48`). A second hall would be a new
     decision, not a new table format.
-27. **The sidecar replaces the card, not the protocol (2026-11-16).** The plant's
+27. **The sidecar replaces the card, not the protocol (2026-11-16). Discarded
+    2026-12-09 by decision 31.** The plant's
     route to the bridge moves to a mod component that runs its HTTP exchange on its
     own thread. Three measured facts force it: the Internet Card refuses loopback
     until a server file is edited, an exchange blocks the desktop loop while its
@@ -1011,7 +1022,8 @@ action; the wall shows the same numbers as the panel.
     containers affordable. It is a mod, so the pack is no longer stock: an operator
     decision recorded in the release notes, with the mod kept in its own repository
     and never vendored here. See [`sidecar.md`](sidecar.md).
-28. **A bus may move stock between named endpoints (2026-11-16), not built.** This
+28. **A bus may move stock between named endpoints (2026-11-16). Discarded
+    2026-12-09 by decision 31; decision 10 stands unamended.** This
     amends 10: TerraCorp still does not run the plant's logistics, but it may
     execute one metered, reported move between two bindings, which is what a
     decentralised warehouse needs. `move` keeps its contract; only the transport
@@ -1019,3 +1031,13 @@ action; the wall shows the same numbers as the panel.
     Transposer face, one call per move instead of one per stack, energy and a rate
     cap per core, no force-loading, and no cross-dimension unless a quantum link
     pair is enabled. Where a pipe reaches, the pipe wins. See [`bus.md`](bus.md).
+29. **DNS1 overlays port 4201 and leaves TC1 intact (2026-11-24).** See
+    [`status.md`](status.md) for the full text.
+30. **The headless role is `slave` (2026-11-27); `line` is a compatibility
+    alias.** See [`status.md`](status.md).
+31. **No Forge mod: the sidecar and the bus are discarded (2026-12-09).** The
+    operator decided the mod addon will not be made. Decisions 27 and 28, phase
+    F3.6 and the 0.4.14/0.4.15 slots leave the plan; the pack stays stock, the
+    Internet Card and HTTP remain the only link transport, reads and moves keep
+    going through Transposers, and decision 10 returns to its original wording.
+    [`sidecar.md`](sidecar.md) and [`bus.md`](bus.md) are kept as the record.

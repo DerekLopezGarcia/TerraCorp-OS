@@ -79,7 +79,8 @@ gained `--no-realtime`: `dashboard`, `console` and `settings` must boot and pain
 without the wall clock, and the harness reproduces the 0.4.12 error if the guard is
 removed. Nothing else changed: same payload files, same gates, `check`, `sim`,
 `sim:oc`, `test:docs`, `test:screens` and the fault suite are green at the tag.
-The sidecar moves to 0.4.14 and the bus to 0.4.15. The in-game font check for
+The sidecar moved to 0.4.14 and the bus to 0.4.15 (both discarded on 2026-12-09,
+decision 31). The in-game font check for
 `▛▜▙▟`, the T2 frame time and a second boot of Lantern are still owed.
 
 ## Tagging 0.4.12
